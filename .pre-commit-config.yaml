@@ -1,0 +1,47 @@
+repos:
+-   repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-merge-conflict
+      - id: debug-statements
+      - id: check-docstring-first
+-   repo: https://github.com/ambv/black
+    rev: 25.1.0
+    hooks:
+    - id: black
+      language_version: python3.11
+      exclude: tests/([^/]*/)*fixtures/
+-   repo: local
+    hooks:
+      - id: flake8
+        name: flake8
+        entry: flake8
+        language: system
+        types: [python]
+        args: ['--config=.flake8']
+-   repo: local
+    hooks:
+    -   id: mypy
+        name: mypy
+        entry: mypy
+        language: system
+        types: [python]
+        exclude: ^tests/
+        args:
+          [
+            --exclude-gitignore,
+            --ignore-missing-imports,
+            --follow-imports=skip,
+            --strict-optional,
+            --check-untyped-defs,
+            --disallow-untyped-defs,
+            --warn-redundant-casts,
+          ]
+-   repo: https://github.com/pre-commit/mirrors-isort
+    rev: 32119ba
+    hooks:
+    -   id: isort
+        args: ["--profile", "black"]
