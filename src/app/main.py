@@ -14,6 +14,8 @@ def main() -> None:
         port=settings.API_PORT,
         reload=True,
         workers=2,
+        log_config=None,
+        log_level=None,
     )
 
 

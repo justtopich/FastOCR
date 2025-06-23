@@ -1,9 +1,12 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.db import async_get_session
-from ...crud.task import create_task, read_task, status_task
 from ...schemas.task import TaskCreate, TaskRead, TaskStatusRead
+from ...schemas.worker import Worker
+from ...services.task_service import taskService
 
 router = APIRouter(prefix="/task", tags=["task"])
 
@@ -14,7 +17,7 @@ async def task_start(
     post: TaskCreate,
     session: AsyncSession = Depends(async_get_session),
 ) -> TaskRead:
-    taskRead = await create_task(session, post)
+    taskRead = await taskService.create_task(session, post)
 
     return taskRead
 
@@ -22,17 +25,10 @@ async def task_start(
 @router.get("/read", status_code=200, response_model=TaskRead)
 async def task_read(
     request: Request,
-    token: str | None = None,
-    # id: int = None,
+    token: uuid.UUID,
     session: AsyncSession = Depends(async_get_session),
 ) -> TaskRead:
-    # if id is not None and token is not None:
-    #     raise HTTPException(status_code=422, detail='id and token together is not allowed')
-    #
-    # if id is None and token is None:
-    #     raise HTTPException(status_code=422, detail='empty id or token parameter')
-
-    taskRead = await read_task(session, pk=None, token=token)
+    taskRead = await taskService.get_task(session, token=token)
 
     if taskRead is None:
         raise HTTPException(status_code=404, detail="not found")
@@ -43,17 +39,13 @@ async def task_read(
 @router.get("/status", status_code=200, response_model=TaskStatusRead)
 async def task_status(
     request: Request,
-    token: str | None = None,
-    # id: int = None,
+    token: uuid.UUID,
     session: AsyncSession = Depends(async_get_session),
 ) -> TaskStatusRead:
-    # if id is not None and token is not None:
-    #     raise HTTPException(status_code=422, detail='id and token together is not allowed')
-    #
-    # if id is None and token is None:
-    #     raise HTTPException(status_code=422, detail='empty id or token parameter')
+    worker = Worker(name="olo", lang=["gg"], threads=3)
+    await taskService.register_worker(worker)
 
-    taskStatusRead = await status_task(session, pk=None, token=token)
+    taskStatusRead = await taskService.get_task_status(session, token=token)
 
     if taskStatusRead is None:
         raise HTTPException(status_code=404, detail="not found")

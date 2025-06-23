@@ -1,71 +1,109 @@
+from datetime import datetime
+from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..core.db import async_get_session
 from ..models.status_code import StatusCodeEnum
 from ..models.task import Task
 from ..models.task_status import TaskStatus
-from ..schemas.task import TaskCreate, TaskRead, TaskStatusRead
+from ..models.task_token import TaskToken
+from ..schemas.task import TaskCreate
 
 
-async def create_task_status(session: AsyncSession, task: Task) -> TaskStatus:
-    taskStatus = TaskStatus(taskId=task.id)
+class TaskCRUD:
+    @staticmethod
+    async def create_task(session: AsyncSession, newTask: TaskCreate) -> tuple[Task, TaskStatus, TaskToken]:
+        task = Task(**newTask.model_dump())
+        session.add(task)
 
-    session.add(taskStatus)
-    return taskStatus
+        await session.flush()
+        await session.refresh(task)
 
+        taskToken = TaskToken(task.id)
+        taskStatus = TaskStatus(taskId=task.id)
 
-async def create_task(session: AsyncSession, newTask: TaskCreate) -> TaskRead:
-    task = Task(**newTask.model_dump())
-    session.add(task)
+        session.add_all((taskStatus, taskToken))
 
-    await session.flush()
-    await session.refresh(task)
+        await session.commit()
+        await session.refresh(taskToken)
+        await session.refresh(taskStatus)
 
-    taskStatus = await create_task_status(session, task)
+        return task, taskStatus, taskToken
 
-    await session.commit()
-    await session.refresh(taskStatus)
+    @staticmethod
+    async def get_task_token(session: AsyncSession, pk: int | None = None, token: UUID | None = None) -> TaskToken:
 
-    fields = {**task.to_dict(), **taskStatus.to_dict()}
-    fields["statusCode"] = StatusCodeEnum(fields.pop("statusId")).name
+        if pk is not None:
+            taskToken = await session.scalar(select(TaskToken).where(TaskToken.taskId == pk))
+        else:
+            taskToken = await session.scalar(select(TaskToken).where(TaskToken.token == token))
+        return taskToken
 
-    return TaskRead(**fields)
+    @staticmethod
+    async def get_task_status(session: AsyncSession, token: UUID | None = None) -> TaskStatus | None:
+        query = (
+            select(TaskStatus, TaskToken).where(TaskStatus.taskId == TaskToken.taskId).where(TaskToken.token == token)
+        )
 
+        taskStatus: TaskStatus = await session.scalar(query)
+        return taskStatus
 
-async def read_task(session: AsyncSession, pk: int | None = None, token: str | None = None) -> TaskRead | None:
-    q = select(Task, TaskStatus).join(TaskStatus, Task.id == TaskStatus.taskId)
+    @staticmethod
+    async def update_task_status(
+        token: UUID,
+        statusCode: StatusCodeEnum,
+        startAt: datetime | None = None,
+        endAt: datetime | None = None,
+    ) -> None:
+        session = await async_get_session().asend(None)
+        query = select(TaskStatus, TaskToken).where(TaskToken.token == token)
+        taskStatus = await session.scalar(query)
 
-    if token is not None:
-        q = q.filter(TaskStatus.token == token)
-    else:
-        q = q.filter(Task.id == pk)
+        if taskStatus.statusId == StatusCodeEnum.ERROR:
+            msg = f"Try to update status for failed task {token}"
+            raise ValueError(msg)
 
-    rows = await session.execute(q)
-    row = rows.all()
+        taskStatus.statusId = statusCode.value
 
-    if row:
-        fields = {**row[0][0].to_dict(), **row[0][1].to_dict()}
-        fields["statusCode"] = StatusCodeEnum(fields.pop("statusId")).name
-        return TaskRead(**fields)
-    else:
-        return None
+        if startAt is not None:
+            taskStatus.startAt = startAt
+        elif endAt is not None:
+            taskStatus.endAt = endAt
 
+        await session.commit()
 
-async def status_task(session: AsyncSession, pk: int | None = None, token: str | None = None) -> TaskStatusRead | None:
-    taskStatus: TaskStatus
+    @staticmethod
+    async def get_task(
+        session: AsyncSession, pk: int | None = None, token: UUID | None = None
+    ) -> tuple[Task, TaskStatus] | None:
+        q = (
+            select(Task, TaskStatus)
+            .join(TaskStatus, TaskStatus.taskId == Task.id)
+            .join(TaskToken, TaskToken.taskId == Task.id)
+        )
 
-    if pk is not None:
-        taskStatus = await session.scalar(select(TaskStatus).where(TaskStatus.taskId == pk))
-    else:
-        taskStatus = await session.scalar(select(TaskStatus).where(TaskStatus.token == token))
+        if token is not None:
+            q = q.filter(TaskToken.token == token)
+        else:
+            q = q.filter(Task.id == pk)
 
-    fields = taskStatus.to_dict()
-    fields["statusCode"] = StatusCodeEnum(fields.pop("statusId")).name
+        # a = q.compile(dialect=postgresql.dialect())
+        rows = await session.execute(q)
+        row = rows.all()
+        if row:
+            return row[0][0], row[0][1]
 
-    return TaskStatusRead(**fields)
-
-
-def update_task() -> None: ...
-
-
-def delete_task() -> None: ...
+    # @staticmethod
+    # async def delete_task(
+    #         session: AsyncSession,
+    #         pk: int | None = None,
+    #         token: UUID | None = None
+    # ) -> None:
+    #     if token is not None:
+    #         q = delete(Task).filter(Task.id == TaskStatus.taskId).where(TaskStatus.token == token)
+    #     else:
+    #         q = delete(Task).where(Task.id == pk)
+    #
+    #     await session.execute(q)

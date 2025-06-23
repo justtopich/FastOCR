@@ -7,12 +7,11 @@ from ..core.db import Base
 
 
 class StatusCodeEnum(IntEnum):
-    CREATED = 1
-    QUEUED = 2
-    INWORK = 3
-    CANCELED = 4
-    DONE = 5
-    ERROR = 6
+    QUEUED = 1
+    INWORK = 2
+    CANCELED = 3
+    DONE = 4
+    ERROR = 5
 
 
 class StatusCode(Base):

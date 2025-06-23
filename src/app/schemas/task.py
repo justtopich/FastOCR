@@ -12,11 +12,11 @@ class TaskCreate(BaseModel):
     fileIn: str = Field(str, max_length=255, min_length=2)
     outPath: str = Field(str, max_length=255, min_length=2)
     outFormat: str = Field(str, max_length=5, min_length=2)
-    saveIn = Annotated[bool, Field(default=False)]
-    saveOut = Annotated[bool, Field(default=False)]
+    saveIn: Annotated[bool, Field(default=False)]
+    saveOut: Annotated[bool, Field(default=False)]
 
 
-class TaskStatusReadBase(BaseModel):
+class TaskStatusRead(BaseModel):
     model_config = ConfigDict(from_attributes=True, extra="ignore")
 
     token: uuid.UUID
@@ -26,11 +26,5 @@ class TaskStatusReadBase(BaseModel):
     endAt: datetime | None
 
 
-class TaskStatusRead(TaskStatusReadBase):
-    # taskId: int
-    pass
-
-
-class TaskRead(TaskCreate, TaskStatusReadBase):
-    # id: int
+class TaskRead(TaskCreate, TaskStatusRead):
     pass

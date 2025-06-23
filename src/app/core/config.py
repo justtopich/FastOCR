@@ -1,7 +1,9 @@
 import datetime as dtime
+import logging
 import os
 from typing import Final
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 from starlette.config import Config
 
@@ -34,8 +36,10 @@ class PostgresSettings(BaseSettings):
 class RabbitMqSettings(BaseSettings):
     MQ_SERVER: str = config("MQ_SERVER", default="localhost")
     MQ_PORT: int = config("MQ_PORT", default=15672)
-    MQ_TASK_TOPIC: str = config("MQ_TASK_TOPIC", default="tasks")
-    MQ_REPORT_TOPIC: str = config("MQ_REPORT_TOPIC", default="reports")
+    MQ_USER: str = config("MQ_USER", default="guest")
+    MQ_PSW: str = config("MQ_PSW", default="guest")
+    MQ_TASKS_TOPIC: str = config("MQ_TASKS_TOPIC", default="tasks")
+    MQ_REPORTS_TOPIC: str = config("MQ_REPORTS_TOPIC", default="reports")
     MQ_NAME_PREFIX: str = config("MQ_NAME_PREFIX", default="worker")
     MQ_THREADS: int = config("MQ_PORT", default=2)
 
@@ -46,7 +50,30 @@ class ApiSettings(BaseSettings):
     API_CORS: str = config("API_CORS", default="*")
 
 
-class Settings(AppSettings, ApiSettings, PostgresSettings, RabbitMqSettings):
+class LoggerSettings(BaseSettings):
+    LOG_ENABLE: bool = config("LOG_ENABLE", default=True)
+    LOG_LEVEL: str = config("LOG_LEVEL", default="info")
+    LOG_MAX_SIZE: str = config("LOG_MAX_SIZE", default="100 MB")
+    LOG_MAX_FILES: int = config("LOG_MAX_FILES", default=10)
+    LOG_OLD_ACTION: str = config("LOG_OLD_ACTION", default="compress")
+
+    @field_validator("LOG_LEVEL", mode="before")
+    @classmethod
+    def decode_log_level(cls, val: str) -> str:
+        val = val.upper()
+        if not isinstance(logging.getLevelName(val), int):
+            raise ValueError("wrong LOG_LEVEL settings")
+        return val
+
+    @field_validator("LOG_OLD_ACTION", mode="before")
+    @classmethod
+    def decode_log_old_action(cls, val: str) -> str:
+        val = val.lower()
+        assert val in ("compress", "delete"), ValueError("wrong LOG_OLD_ACTION settings")
+        return val
+
+
+class Settings(AppSettings, ApiSettings, PostgresSettings, RabbitMqSettings, LoggerSettings):
     pass
 
 

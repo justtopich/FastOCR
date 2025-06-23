@@ -7,6 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.schema import CreateSchema
 
 from ..models.status_code import StatusCode, StatusCodeEnum
+from ..services.task_service import taskService
+from ..utils.logger import logger
 from .db import DATABASE_SCHEMA, Base, asyncEngine
 
 
@@ -27,6 +29,7 @@ async def create_tables() -> None:
         # TODO check why it's always True
         # if DATABASE_SCHEMA not in asyncEngine.dialect.get_schema_names():
         if not exists:
+            logger.info("Creating database schema")
             await cnx.execute(CreateSchema(DATABASE_SCHEMA, if_not_exists=True))
             await cnx.run_sync(Base.metadata.create_all)
 
@@ -37,7 +40,9 @@ async def create_tables() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator:
     await create_tables()
+    await taskService.start()
     yield
+    await taskService.stop()
 
 
 def create_app(router: APIRouter) -> FastAPI:
