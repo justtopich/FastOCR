@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
 
 class TaskCreate(BaseModel):
@@ -24,6 +24,11 @@ class TaskStatusRead(BaseModel):
     createdAt: datetime
     startAt: datetime | None
     endAt: datetime | None
+
+    @field_serializer("createdAt", "startAt", "endAt")
+    def serialize_dt(self, val: datetime | None) -> str | None:
+        if val is not None:
+            return val.isoformat()
 
 
 class TaskRead(TaskCreate, TaskStatusRead):

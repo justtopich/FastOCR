@@ -1,10 +1,10 @@
 import asyncio
+import logging
 import uuid
 from functools import wraps
 from typing import Any, Awaitable, Callable, Dict, List, ParamSpec, TypeVar
 
 from fastapi.types import DecoratedCallable
-from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..crud.task import TaskCRUD
@@ -16,6 +16,8 @@ from .tasks_publisher import TaskPublisher
 T = TypeVar("T")
 P = ParamSpec("P")
 # DecoratoFunc = Callable[P, Awaitable[T]]
+
+logger = logging.getLogger("")
 
 
 class TaskService:

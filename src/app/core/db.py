@@ -1,6 +1,6 @@
+import logging
 from typing import AsyncGenerator
 
-from loguru import logger
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.ext.asyncio.session import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass
@@ -14,6 +14,8 @@ DATABASE_URL = f"{DATABASE_PREFIX}{DATABASE_URI}"
 DATABASE_URL_LOG = (
     f"{settings.POSTGRES_SERVER}:{settings.POSTGRES_PORT}/" f"{settings.POSTGRES_DB}.{settings.POSTGRES_SCHEMA}"
 )
+
+logger = logging.getLogger("")
 
 
 if "asyncEngine" not in locals():

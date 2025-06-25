@@ -3,6 +3,7 @@ import uvicorn
 from app.api import router
 from app.core.config import settings
 from app.core.setup import create_app
+from app.utils.logger import LOGGING_CONFIG
 
 app = create_app(router)
 
@@ -14,8 +15,8 @@ def main() -> None:
         port=settings.API_PORT,
         reload=True,
         workers=2,
-        log_config=None,
-        log_level=None,
+        log_config=LOGGING_CONFIG,
+        # log_level=None,
     )
 
 

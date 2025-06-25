@@ -1,80 +1,124 @@
 import logging
-
-from loguru import logger
+import re
 
 from ..core.config import settings
 
 
-class InterceptHandler(logging.Handler):
+def parse_size(size: str) -> int | None:
     """
-    Default handler from examples in loguru documentaion.
-    See https://loguru.readthedocs.io/en/stable/overview.html#entirely-compatible-with-standard-logging
+    convert human-readable size to bytes
+
+    https://github.com/Delgan/loguru/blob/master/loguru/_string_parsers.py
+
+    :param size: 100 MB, 1000 KB, e.t.c.
+    :return: logging.maxBytes
     """
 
-    def emit(self, record: logging.LogRecord) -> None:
-        level: int | str
+    size = size.strip()
+    reg = re.compile(r"([e\+\-\.\d]+)\s*([kmgtpezy])?(i)?(b)", flags=re.I)
 
-        try:
-            level = logger.level(record.levelname).name
-        except ValueError:
-            level = record.levelno
+    match = reg.fullmatch(size)
 
-        # Find caller from where originated the logged message
-        frame, depth = logging.currentframe(), 2
-        while frame.f_back and frame.f_code.co_filename == logging.__file__:
-            frame = frame.f_back
-            depth += 1
+    if not match:
+        return None
 
-        logger.opt(depth=depth, exception=record.exc_info).log(level, record.getMessage())
+    s, u, i, b = match.groups()
 
+    try:
+        s = float(s)
+    except ValueError as e:
+        raise ValueError("Invalid float value while parsing size: '%s'" % s) from e
 
-def init_logger() -> None:
-    LOG_ACTION: str | None
-
-    match settings.LOG_OLD_ACTION:
-        case "compress":
-            LOG_ACTION = "zip"
-        case _:
-            LOG_ACTION = None
-
-    for handler in logging.root.handlers[:]:
-        logging.root.removeHandler(handler)
-
-    logger.add(
-        "logs/fastocr.log",
-        enqueue=True,
-        level=settings.LOG_LEVEL,
-        retention=settings.LOG_MAX_FILES,
-        compression=LOG_ACTION,
-        format="<level>{level: <8}</level> | {name} | <level>{message}</level>",
-    )
-    # logger.add(
-    #     'logs/requests.log',
-    #     filter=lambda record: record.get("name") == 'uvicorn.access',
-    #     enqueue=True,
-    #     level=settings.LOG_LEVEL,
-    #     retention=settings.LOG_MAX_FILES,
-    #     compression=LOG_ACTION
-    # )
-
-    logger.info(f"Logger level={settings.LOG_LEVEL}, LOG_OLD_ACTION={LOG_ACTION}", features="f-strings")
-
-    logging.basicConfig(handlers=[InterceptHandler()], level=logging.INFO)
-
-    loggers = (
-        "uvicorn",
-        "uvicorn.access",
-        "uvicorn.error",
-        "fastapi",
-        "asyncio",
-        "starlette",
-        # "sqlalchemy.engine.Engine"
-    )
-
-    for logger_name in loggers:
-        logging_logger = logging.getLogger(logger_name)
-        logging_logger.handlers = []
-        logging_logger.propagate = True
+    u = "kmgtpezy".index(u.lower()) + 1 if u else 0
+    i = 1024 if i else 1000
+    b = {"b": 8, "B": 1}[b] if b else 1
+    return s * i**u / b
 
 
-init_logger()
+LOGGING_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+LOG_ACTION: str | None
+
+match settings.LOG_OLD_ACTION:
+    case "compress":
+        LOG_ACTION = "zip"
+    case _:
+        LOG_ACTION = None
+
+logging.basicConfig(level=settings.LOG_LEVEL, format=LOGGING_FORMAT)
+
+
+LOGGING_CONFIG = {
+    "version": 1,
+    "disable_existing_loggers": True,
+    "formatters": {
+        "standard": {"format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s"},
+        "custom_formatter": {
+            "format": "%(asctime)s [%(processName)s: %(process)d]"
+            " [%(threadName)s: %(thread)d] [%(levelname)s] %(name)s: %(message)s"
+        },
+    },
+    "handlers": {
+        "default": {
+            "formatter": "standard",
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",  # Default is stderr
+        },
+        "stream_handler": {
+            "formatter": "custom_formatter",
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",  # Default is stderr
+        },
+        "main_file_handler": {
+            "formatter": "custom_formatter",
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": "logs/app.log",
+            "maxBytes": parse_size(settings.LOG_MAX_SIZE),
+            "backupCount": settings.LOG_MAX_FILES,
+        },
+        "requests_file_handler": {
+            "formatter": "custom_formatter",
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": "logs/requests.log",
+            "maxBytes": parse_size(settings.LOG_MAX_SIZE),
+            "backupCount": settings.LOG_MAX_FILES,
+        },
+    },
+    "loggers": {
+        "uvicorn": {"handlers": ["default", "main_file_handler"], "level": settings.LOG_LEVEL, "propagate": False},
+        "uvicorn.access": {
+            "handlers": ["stream_handler", "requests_file_handler"],
+            "level": settings.LOG_LEVEL,
+            "propagate": False,
+        },
+        "uvicorn.error": {
+            "handlers": ["stream_handler", "main_file_handler"],
+            "level": settings.LOG_LEVEL,
+            "propagate": False,
+        },
+        "uvicorn.asgi": {
+            "handlers": ["stream_handler", "main_file_handler"],
+            "level": settings.LOG_LEVEL,
+            "propagate": False,
+        },
+    },
+}
+
+
+# logFactory = logging.getLogRecordFactory()
+
+
+# def record_factory(*args, **kwargs):
+#     record = logFactory(*args, **kwargs)
+#     name = record.name
+#     return record
+
+
+# loggers = (
+#     "uvicorn",
+#     "uvicorn.access",
+#     "uvicorn.error",
+#     "fastapi",
+#     "asyncio",
+#     "starlette",
+#     # "sqlalchemy.engine.Engine"
+# )

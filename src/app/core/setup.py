@@ -8,8 +8,10 @@ from sqlalchemy.schema import CreateSchema
 
 from ..models.status_code import StatusCode, StatusCodeEnum
 from ..services.task_service import taskService
-from ..utils.logger import logger
+from ..utils.logger import logging
 from .db import DATABASE_SCHEMA, Base, asyncEngine
+
+logger = logging.getLogger("")
 
 
 async def insert_status_code(cnx: AsyncConnection) -> None:
