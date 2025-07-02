@@ -46,7 +46,6 @@ match settings.LOG_OLD_ACTION:
 
 logging.basicConfig(level=settings.LOG_LEVEL, format=LOGGING_FORMAT)
 
-
 LOGGING_CONFIG = {
     "version": 1,
     "disable_existing_loggers": True,
@@ -68,49 +67,62 @@ LOGGING_CONFIG = {
             "class": "logging.StreamHandler",
             "stream": "ext://sys.stdout",  # Default is stderr
         },
-        "main_file_handler": {
-            "formatter": "custom_formatter",
+        "app_file_handler": {
+            "formatter": "standard",
             "class": "logging.handlers.RotatingFileHandler",
             "filename": "logs/app.log",
             "maxBytes": parse_size(settings.LOG_MAX_SIZE),
             "backupCount": settings.LOG_MAX_FILES,
         },
         "requests_file_handler": {
-            "formatter": "custom_formatter",
+            "formatter": "standard",
             "class": "logging.handlers.RotatingFileHandler",
             "filename": "logs/requests.log",
             "maxBytes": parse_size(settings.LOG_MAX_SIZE),
             "backupCount": settings.LOG_MAX_FILES,
         },
+        "uvicorn_file_handler": {
+            "formatter": "standard",
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": "logs/uvicorn.log",
+            "maxBytes": parse_size(settings.LOG_MAX_SIZE),
+            "backupCount": settings.LOG_MAX_FILES,
+        },
     },
     "loggers": {
-        "uvicorn": {"handlers": ["default", "main_file_handler"], "level": settings.LOG_LEVEL, "propagate": False},
+        "root": {
+            "handlers": ["default", "app_file_handler"],
+            "level": settings.LOG_LEVEL,
+            "propagate": False,
+        },
+        "uvicorn": {"handlers": ["default", "uvicorn_file_handler"], "level": settings.LOG_LEVEL, "propagate": False},
         "uvicorn.access": {
-            "handlers": ["stream_handler", "requests_file_handler"],
+            "handlers": ["default", "requests_file_handler"],
             "level": settings.LOG_LEVEL,
             "propagate": False,
         },
         "uvicorn.error": {
-            "handlers": ["stream_handler", "main_file_handler"],
+            "handlers": ["default", "uvicorn_file_handler"],
             "level": settings.LOG_LEVEL,
             "propagate": False,
         },
         "uvicorn.asgi": {
-            "handlers": ["stream_handler", "main_file_handler"],
+            "handlers": ["default", "uvicorn_file_handler"],
+            "level": settings.LOG_LEVEL,
+            "propagate": False,
+        },
+        "task_service": {
+            "handlers": ["default", "app_file_handler"],
+            "level": settings.LOG_LEVEL,
+            "propagate": False,
+        },
+        "task_cleaner": {
+            "handlers": ["default", "app_file_handler"],
             "level": settings.LOG_LEVEL,
             "propagate": False,
         },
     },
 }
-
-
-# logFactory = logging.getLogRecordFactory()
-
-
-# def record_factory(*args, **kwargs):
-#     record = logFactory(*args, **kwargs)
-#     name = record.name
-#     return record
 
 
 # loggers = (

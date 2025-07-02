@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, ForeignKey
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..core.db import Base
 from ..core.models import DictDumpMixin
@@ -11,7 +11,9 @@ from .status_code import StatusCodeEnum
 class TaskStatus(Base, DictDumpMixin):
     __tablename__ = "task_status"
 
-    taskId: Mapped[int] = mapped_column(ForeignKey("task.id"), name="task_id", primary_key=True)
+    task: Mapped["Task"] = relationship(back_populates="status", repr=False, init=False)  # noqa: F821
+
+    taskId: Mapped[int] = mapped_column(ForeignKey("task.id", ondelete="CASCADE"), name="task_id", primary_key=True)
     statusId: Mapped[int] = mapped_column(
         ForeignKey("status_code.id"), name="status_id", default=StatusCodeEnum.QUEUED
     )

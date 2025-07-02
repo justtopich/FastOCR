@@ -16,6 +16,7 @@ uvicorn = "^0.34.3"
 sqlalchemy = "^2.0.41"
 asyncpg = "^0.30.0"
 orjson = "^3.10.18"
+crontab = "^1.0.4"
 
 [tool.poetry.group.dev.dependencies]
 pre-commit = "^4.2.0"

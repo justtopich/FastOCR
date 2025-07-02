@@ -27,11 +27,14 @@ if "asyncEngine" not in locals():
         execution_options={"schema_translate_map": {None: DATABASE_SCHEMA}},
     )
 
-    async def async_get_session() -> AsyncGenerator[AsyncSession, None]:
-        factory: async_sessionmaker = async_sessionmaker(bind=asyncEngine, expire_on_commit=False)
+    factory: async_sessionmaker = async_sessionmaker(bind=asyncEngine, expire_on_commit=False)
 
+    async def async_get_session() -> AsyncGenerator[AsyncSession, None]:
         async with factory() as session:
+            print("!#session open", session)
             yield session
+
+        print("!#session close", session)
 
     class Base(DeclarativeBase, MappedAsDataclass):
         pass

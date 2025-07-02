@@ -1,5 +1,5 @@
 from sqlalchemy import Boolean, Integer, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..core.db import Base
 from ..core.models import DictDumpMixin
@@ -7,6 +7,14 @@ from ..core.models import DictDumpMixin
 
 class Task(Base, DictDumpMixin):
     __tablename__ = "task"
+
+    status: Mapped["TaskStatus"] = relationship(  # noqa: F821
+        back_populates="task", cascade="all, delete", init=False, repr=False
+    )
+
+    token: Mapped["TaskToken"] = relationship(  # noqa: F821
+        back_populates="task", cascade="all, delete", init=False, repr=False
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, init=False)
     lang: Mapped[str] = mapped_column(String(5), nullable=False)

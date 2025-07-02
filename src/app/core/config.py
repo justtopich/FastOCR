@@ -45,6 +45,11 @@ class RabbitMqSettings(BaseSettings):
     AMQP_THREADS: int = config("AMQP_PORT", default=2)
 
 
+class TaskSettings(BaseSettings):
+    TASK_EXPIRE_H: int = config("TASK_EXPIRE_H", default=-1)
+    TASK_CLEAN_CRON: str = config("TASK_CLEAN_CRON", default="")
+
+
 class ApiSettings(BaseSettings):
     API_HOST: str = config("API_HOST", default="0.0.0.0")
     API_PORT: int = config("API_PORT", default=1752)
@@ -74,7 +79,7 @@ class LoggerSettings(BaseSettings):
         return val
 
 
-class Settings(AppSettings, ApiSettings, PostgresSettings, RabbitMqSettings, LoggerSettings):
+class Settings(AppSettings, ApiSettings, PostgresSettings, RabbitMqSettings, TaskSettings, LoggerSettings):
     pass
 
 

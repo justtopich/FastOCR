@@ -10,14 +10,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..crud.task import TaskCRUD
 from ..models.status_code import StatusCodeEnum
 from ..schemas.task import TaskCreate, TaskRead, TaskStatusRead
+from ..schemas.task_report import TaskReport
 from ..schemas.worker import Worker
+from ..utils.exceptions import ReportRejectError
 from .tasks_publisher import TaskPublisher
 
 T = TypeVar("T")
 P = ParamSpec("P")
 # DecoratoFunc = Callable[P, Awaitable[T]]
 
-logger = logging.getLogger("")
+logger = logging.getLogger("task_service")
 
 
 class TaskService:
@@ -25,7 +27,7 @@ class TaskService:
         self.publisher: TaskPublisher = TaskPublisher()
         self.workers: List[Worker] = []
         self.workersLang: Dict[str, List[Worker]] = {}
-        self.isUpdating = False
+        self._isUpdating = False
         self.isStopping = False
 
     @staticmethod
@@ -34,12 +36,12 @@ class TaskService:
             @wraps(fn)
             async def wrapper(*args: P.args, **kwargs: P.kwargs) -> Any:
                 self: TaskService = args[0]  # type: ignore
-                while self.isUpdating:
+                while self._isUpdating:
                     await asyncio.sleep(rate)
 
-                self.isUpdating = True
+                self._isUpdating = True
                 result = await fn(*args, **kwargs)
-                self.isUpdating = False
+                self._isUpdating = False
 
                 return result
 
@@ -60,9 +62,9 @@ class TaskService:
         task, taskStatus, taskToken = await TaskCRUD.create_task(session, addTask)
 
         try:
-            await self.publisher.publish_task(task, taskToken.token)
+            await self.publisher.publish_task(task)
         except Exception as e:
-            await TaskCRUD.update_task_status(token=taskToken.token, statusCode=StatusCodeEnum.ERROR)
+            await TaskCRUD.update_task_status(taskId=task.id, statusCode=StatusCodeEnum.ERROR)
             raise RuntimeError("fail", e)
         else:
             fields: Dict[str, Any] = {
@@ -94,9 +96,6 @@ class TaskService:
             fields = {**taskStatus.to_dict(), "token": token, "statusCode": StatusCodeEnum(taskStatus.statusId).name}
             return TaskStatusRead(**fields)
 
-    # @staticmethod
-    # async def update_task(session: AsyncSession, token: uuid.UUID) -> TaskStatusRead: ...
-
     @_wait_workers_update()
     async def register_worker(self, worker: Worker) -> None:
         logger.info("add new worker %s" % worker)
@@ -117,6 +116,24 @@ class TaskService:
                 del self.workersLang[lang]
             else:
                 self.workersLang[lang].remove(worker)
+
+    async def update_task_status(self, report: TaskReport) -> None:
+        if self.isStopping:
+            raise asyncio.CancelledError("Task Service is stopping")
+
+        try:
+            await TaskCRUD.update_task_status(
+                taskId=report.taskId, statusCode=report.statusCode, startAt=report.startAt, endAt=report.endAt
+            )
+        except ReportRejectError as e:
+            raise ReportRejectError(e)
+        except Exception as e:
+            logger.error("Fail to update task status. token=%s, err: %s" % (report.token, e))
+            raise Exception(e)
+
+        logger.info("New task status. %s: %s" % (report.token, report.statusCode.name))
+        if report.statusCode == StatusCodeEnum.ERROR:
+            logger.error("Task failed. token=%s, err: %s" % (report.token, report.statusDesc))
 
     async def delete_task(self) -> None: ...
 

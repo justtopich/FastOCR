@@ -1,5 +1,4 @@
 import logging
-import uuid
 
 import aiormq
 import orjson
@@ -18,30 +17,21 @@ class TaskPublisher:
     channel: aiormq.Channel
 
     async def connect(self) -> None:
-        logger.info("Connecting to queue broker %s" % AMQP_SERVER)
-
+        logger.info("Connecting to reports queue %s" % settings.AMQP_TASKS_TOPIC)
         self.connection = await aiormq.connect(AMQP_URL)
         self.channel = await self.connection.channel()
+        _ = await self.channel.queue_declare(settings.AMQP_TASKS_TOPIC, durable=True)
 
-        logger.debug("Declare tasks topic %s" % settings.AMQP_TASKS_TOPIC)
-        _ = await self.channel.queue_declare(settings.AMQP_TASKS_TOPIC)
-
-        logger.debug("Declare reports topic %s" % settings.AMQP_REPORTS_TOPIC)
-        _ = await self.channel.queue_declare(settings.AMQP_REPORTS_TOPIC)
-
-        logger.info("TaskPublisher ready")
-
-    async def publish_task(self, task: Task, token: uuid.UUID) -> None:
-        logger.info("Publish task %s" % task.id)
+    async def publish_task(self, task: Task) -> None:
+        logger.info("Publish task %s" % task.token.token)
         msg = task.to_dict()
-        msg["token"] = token
+        msg["token"] = task.token.token
 
-        consume_ok = await self.channel.basic_publish(
+        await self.channel.basic_publish(
             orjson.dumps(msg, default=lambda x: f"{x}"), routing_key=settings.AMQP_TASKS_TOPIC
         )
-        print("!#", consume_ok)
 
     async def close(self) -> None:
-        logger.info("Close connections")
+        logger.info("Close tasks queue")
         if self.connection:
             await self.connection.close()

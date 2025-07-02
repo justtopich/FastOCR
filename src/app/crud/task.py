@@ -10,6 +10,7 @@ from ..models.task import Task
 from ..models.task_status import TaskStatus
 from ..models.task_token import TaskToken
 from ..schemas.task import TaskCreate
+from ..utils.exceptions import ReportRejectError
 
 
 class TaskCRUD:
@@ -19,7 +20,6 @@ class TaskCRUD:
         session.add(task)
 
         await session.flush()
-        await session.refresh(task)
 
         taskToken = TaskToken(task.id)
         taskStatus = TaskStatus(taskId=task.id)
@@ -27,9 +27,6 @@ class TaskCRUD:
         session.add_all((taskStatus, taskToken))
 
         await session.commit()
-        await session.refresh(taskToken)
-        await session.refresh(taskStatus)
-
         return task, taskStatus, taskToken
 
     @staticmethod
@@ -42,7 +39,7 @@ class TaskCRUD:
         return taskToken
 
     @staticmethod
-    async def get_task_status(session: AsyncSession, token: UUID | None = None) -> TaskStatus | None:
+    async def get_task_status(session: AsyncSession, token: UUID) -> TaskStatus | None:
         query = (
             select(TaskStatus, TaskToken).where(TaskStatus.taskId == TaskToken.taskId).where(TaskToken.token == token)
         )
@@ -52,18 +49,41 @@ class TaskCRUD:
 
     @staticmethod
     async def update_task_status(
-        token: UUID,
         statusCode: StatusCodeEnum,
+        taskId: int | None = None,
+        token: UUID | None = None,
         startAt: datetime | None = None,
         endAt: datetime | None = None,
     ) -> None:
+        """
+        Updating task status by Report.
+
+        :param statusCode: use models.StatusCodeEnum
+        :param taskId: better to use
+        :param token: use this if no taskId
+        :param startAt: can be None if task failed on start
+        :param endAt: can be None if task failed while processing
+        :return:
+        """
+
         session = await async_get_session().asend(None)
-        query = select(TaskStatus, TaskToken).where(TaskToken.token == token)
+
+        if taskId is not None:
+            query = select(TaskStatus).where(TaskStatus.taskId == taskId)
+        else:
+            query = select(TaskStatus, TaskToken).where(TaskToken.token == token)
+
         taskStatus = await session.scalar(query)
 
-        if taskStatus.statusId == StatusCodeEnum.ERROR:
-            msg = f"Try to update status for failed task {token}"
-            raise ValueError(msg)
+        if taskStatus.statusId in (StatusCodeEnum.ERROR, StatusCodeEnum.DONE, StatusCodeEnum.CANCELED):
+            raise ReportRejectError(f"Can't update task with status: {StatusCodeEnum(taskStatus.statusId).name}")
+        elif statusCode == taskStatus.statusId:
+            raise ReportRejectError(f"Duplicated task status: {StatusCodeEnum(taskStatus.statusId).name}")
+        elif statusCode < taskStatus.statusId:
+            raise ReportRejectError(
+                "New status is lower than current: "
+                f"{StatusCodeEnum(statusCode).name} < {StatusCodeEnum(taskStatus.statusId).name}"
+            )
 
         taskStatus.statusId = statusCode.value
 

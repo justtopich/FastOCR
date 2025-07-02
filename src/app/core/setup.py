@@ -7,11 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.schema import CreateSchema
 
 from ..models.status_code import StatusCode, StatusCodeEnum
+from ..services.reports_consumer import reportsConsumer
 from ..services.task_service import taskService
 from ..utils.logger import logging
+from ..worker.tasks_cleaner import TasksCleaner
 from .db import DATABASE_SCHEMA, Base, asyncEngine
 
 logger = logging.getLogger("")
+tasksCleaner = TasksCleaner(taskService)
 
 
 async def insert_status_code(cnx: AsyncConnection) -> None:
@@ -43,7 +46,11 @@ async def create_tables() -> None:
 async def lifespan(app: FastAPI) -> AsyncGenerator:
     await create_tables()
     await taskService.start()
+    await reportsConsumer.start(taskService)
+    await tasksCleaner.start()
     yield
+    await reportsConsumer.stop()
+    await tasksCleaner.stop()
     await taskService.stop()
 
 
