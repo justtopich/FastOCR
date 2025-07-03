@@ -10,7 +10,7 @@ from sqlalchemy import CursorResult, delete, select
 from sqlalchemy.dialects import postgresql
 
 from ..core.config import settings
-from ..core.db import async_get_session
+from ..core.db import dataBase
 from ..models.task import Task
 from ..models.task_status import TaskStatus
 from ..models.task_token import TaskToken
@@ -33,7 +33,7 @@ class TasksCleaner:
     @staticmethod
     async def _delete_tasks(pks: List[int]) -> CursorResult[Any]:
         query = delete(Task).where(Task.id.in_(pks))
-        async for session in async_get_session():
+        async with dataBase.get_session() as session:
             result = await session.execute(query)
             await session.commit()
 
@@ -46,7 +46,7 @@ class TasksCleaner:
         logger.info("Starts cleaning process.")
         deleted = 0
 
-        async for session in async_get_session():
+        async with dataBase.get_session() as session:
             outDate = datetime.now() - timedelta(hours=self.expireTimeH)
             query = (
                 select(TaskToken).filter(TaskStatus.taskId == TaskToken.taskId).filter(TaskStatus.createdAt < outDate)

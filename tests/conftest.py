@@ -36,23 +36,18 @@ def drop_test_db(schema: str) -> None:
             session.commit()
 
 
-async def drop_amq(delete: bool = False) -> None:
+async def drop_amq() -> None:
+    logger.info("Drop AMQP queues")
     loop = asyncio.get_running_loop()
     cnx = Connection(AMQP_URL, loop=loop)
 
     async with cnx:
         channel = await cnx.channel()
+        await channel.queue_declare(settings.AMQP_TASKS_TOPIC, durable=True)
+        await channel.queue_declare(settings.AMQP_REPORTS_TOPIC, durable=True)
 
-        if delete:
-            logger.info("Drop AMQP queues")
-            await channel.queue_delete(settings.AMQP_TASKS_TOPIC)
-            await channel.queue_delete(settings.AMQP_REPORTS_TOPIC)
-        else:
-            logger.info("Purge AMQP queues")
-            _ = await channel.queue_declare(settings.AMQP_TASKS_TOPIC)
-            _ = await channel.queue_declare(settings.AMQP_REPORTS_TOPIC)
-            await channel.queue_purge(settings.AMQP_TASKS_TOPIC)
-            await channel.queue_purge(settings.AMQP_REPORTS_TOPIC)
+        await channel.queue_delete(settings.AMQP_TASKS_TOPIC)
+        await channel.queue_delete(settings.AMQP_REPORTS_TOPIC)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -61,7 +56,7 @@ def setup() -> Iterator[None]:
     drop_test_db(settings.POSTGRES_SCHEMA)
     yield
     drop_test_db(settings.POSTGRES_SCHEMA)
-    asyncio.run(drop_amq(delete=True))
+    asyncio.run(drop_amq())
 
 
 @pytest.fixture(scope="session")

@@ -4,7 +4,6 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..core.db import async_get_session
 from ..models.status_code import StatusCodeEnum
 from ..models.task import Task
 from ..models.task_status import TaskStatus
@@ -27,6 +26,7 @@ class TaskCRUD:
         session.add_all((taskStatus, taskToken))
 
         await session.commit()
+        await session.refresh(task, ["status", "token"])
         return task, taskStatus, taskToken
 
     @staticmethod
@@ -49,6 +49,7 @@ class TaskCRUD:
 
     @staticmethod
     async def update_task_status(
+        session: AsyncSession,
         statusCode: StatusCodeEnum,
         taskId: int | None = None,
         token: UUID | None = None,
@@ -65,9 +66,6 @@ class TaskCRUD:
         :param endAt: can be None if task failed while processing
         :return:
         """
-
-        session = await async_get_session().asend(None)
-
         if taskId is not None:
             query = select(TaskStatus).where(TaskStatus.taskId == taskId)
         else:

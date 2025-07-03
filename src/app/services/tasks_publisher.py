@@ -20,7 +20,7 @@ class TaskPublisher:
         logger.info("Connecting to reports queue %s" % settings.AMQP_TASKS_TOPIC)
         self.connection = await aiormq.connect(AMQP_URL)
         self.channel = await self.connection.channel()
-        _ = await self.channel.queue_declare(settings.AMQP_TASKS_TOPIC, durable=True)
+        await self.channel.queue_declare(settings.AMQP_TASKS_TOPIC, durable=True)
 
     async def publish_task(self, task: Task) -> None:
         logger.info("Publish task %s" % task.token.token)

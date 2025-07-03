@@ -5,8 +5,8 @@ from functools import wraps
 from typing import Any, Awaitable, Callable, Dict, List, ParamSpec, TypeVar
 
 from fastapi.types import DecoratedCallable
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..core.db import dataBase
 from ..crud.task import TaskCRUD
 from ..models.status_code import StatusCodeEnum
 from ..schemas.task import TaskCreate, TaskRead, TaskStatusRead
@@ -55,16 +55,20 @@ class TaskService:
         logger.debug("Started Task Service")
 
     @_wait_workers_update()
-    async def create_task(self, session: AsyncSession, addTask: TaskCreate) -> TaskRead:
+    async def create_task(self, addTask: TaskCreate) -> TaskRead:
         if self.isStopping:
             raise UserWarning("Service is stopping")
 
-        task, taskStatus, taskToken = await TaskCRUD.create_task(session, addTask)
+        async with dataBase.get_session() as session:
+            task, taskStatus, taskToken = await TaskCRUD.create_task(session, addTask)
 
         try:
             await self.publisher.publish_task(task)
         except Exception as e:
-            await TaskCRUD.update_task_status(taskId=task.id, statusCode=StatusCodeEnum.ERROR)
+            logger.error("Task not published %s" % e)
+            async with dataBase.get_session() as session:
+                await TaskCRUD.update_task_status(session, taskId=task.id, statusCode=StatusCodeEnum.ERROR)
+
             raise RuntimeError("fail", e)
         else:
             fields: Dict[str, Any] = {
@@ -76,25 +80,31 @@ class TaskService:
             return TaskRead(**fields)
 
     @staticmethod
-    async def get_task(session: AsyncSession, token: uuid.UUID) -> TaskRead | None:
-        res = await TaskCRUD.get_task(session, token=token)
+    async def get_task(token: uuid.UUID) -> TaskRead | None:
+        async with dataBase.get_session() as session:
+            res = await TaskCRUD.get_task(session, token=token)
 
-        if res is not None:
-            task, taskStatus = res
-            fields = {
-                **task.to_dict(),
-                **taskStatus.to_dict(),
-                "token": token,
-                "statusCode": StatusCodeEnum(taskStatus.statusId).name,
-            }
-            return TaskRead(**fields)
+            if res is not None:
+                task, taskStatus = res
+                fields = {
+                    **task.to_dict(),
+                    **taskStatus.to_dict(),
+                    "token": token,
+                    "statusCode": StatusCodeEnum(taskStatus.statusId).name,
+                }
+                return TaskRead(**fields)
 
     @staticmethod
-    async def get_task_status(session: AsyncSession, token: uuid.UUID) -> TaskStatusRead | None:
-        taskStatus = await TaskCRUD.get_task_status(session, token=token)
-        if taskStatus is not None:
-            fields = {**taskStatus.to_dict(), "token": token, "statusCode": StatusCodeEnum(taskStatus.statusId).name}
-            return TaskStatusRead(**fields)
+    async def get_task_status(token: uuid.UUID) -> TaskStatusRead | None:
+        async with dataBase.get_session() as session:
+            taskStatus = await TaskCRUD.get_task_status(session, token=token)
+            if taskStatus is not None:
+                fields = {
+                    **taskStatus.to_dict(),
+                    "token": token,
+                    "statusCode": StatusCodeEnum(taskStatus.statusId).name,
+                }
+                return TaskStatusRead(**fields)
 
     @_wait_workers_update()
     async def register_worker(self, worker: Worker) -> None:
@@ -122,9 +132,14 @@ class TaskService:
             raise asyncio.CancelledError("Task Service is stopping")
 
         try:
-            await TaskCRUD.update_task_status(
-                taskId=report.taskId, statusCode=report.statusCode, startAt=report.startAt, endAt=report.endAt
-            )
+            async with dataBase.get_session() as session:
+                await TaskCRUD.update_task_status(
+                    session=session,
+                    taskId=report.taskId,
+                    statusCode=report.statusCode,
+                    startAt=report.startAt,
+                    endAt=report.endAt,
+                )
         except ReportRejectError as e:
             raise ReportRejectError(e)
         except Exception as e:
