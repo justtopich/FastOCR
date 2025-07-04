@@ -1,7 +1,7 @@
 import asyncio
 from asyncio import Queue
 from datetime import datetime, timezone
-from typing import Any, Dict
+from typing import Any, Callable, Dict
 
 import aiormq
 import orjson
@@ -13,28 +13,32 @@ from fastapi.testclient import TestClient
 from src.app.core.config import settings
 from src.app.models.status_code import StatusCodeEnum
 
-from .test_api_task import testTasks
-
 queue: Queue[DeliveredMessage] = Queue()
-testTask = testTasks[0]
 
 
-async def post_task(client: TestClient, channel: aiormq.Channel) -> Dict[str, Any]:
-    response = client.post(
+async def post_task(client: TestClient, channel: aiormq.Channel, task: Dict[str, str | bool]) -> Dict[str, Any]:
+    resp = client.post(
         "/api/v1/task/start",
-        json=testTask,
+        json=task,
     )
 
-    assert response.status_code == status.HTTP_201_CREATED
+    assert resp.status_code == status.HTTP_201_CREATED
+    respBody = resp.json()
+    task["token"] = respBody["token"]
 
     await channel.basic_consume(settings.AMQP_TASKS_TOPIC, queue.put)
-
     message: DeliveredMessage = await queue.get()
     await message.channel.basic_ack(message.delivery.delivery_tag)
 
-    data = orjson.loads(message.body)
+    workerTask = orjson.loads(message.body)
+    for k in workerTask.keys():
+        if k == "id":
+            assert isinstance(workerTask["id"], int)
+        else:
+            assert workerTask[k] == task[k]
+
     queue.task_done()
-    return data
+    return workerTask
 
 
 async def send_report(client: TestClient, channel: aiormq.Channel, report: Dict[str, Any]) -> Dict[str, Any]:
@@ -53,40 +57,28 @@ async def send_report(client: TestClient, channel: aiormq.Channel, report: Dict[
 
 
 @pytest.mark.asyncio
-async def test_task_publish(amqp_connection: aiormq.Connection) -> None:
+async def test_task_publish(
+    client: TestClient, amqp_connection: aiormq.Connection, fake_task_post: Callable[[], Dict[str, Any]]
+) -> None:
     cnx = await anext(amqp_connection)
-    channel = await cnx.channel()
+    channel: aiormq.Channel = await cnx.channel()
+    await channel.queue_purge(settings.AMQP_TASKS_TOPIC)
     await channel.basic_qos(prefetch_count=100)
     assert channel.number
 
-    await channel.basic_consume(settings.AMQP_TASKS_TOPIC, queue.put)
-
-    while not queue.empty():
-        message: DeliveredMessage = await queue.get()
-        data = orjson.loads(message.body)
-        token = data["token"]
-
-        try:
-            task: Dict[str, str] = next(filter(lambda x: x["token"] == token, testTasks))
-        except StopIteration:
-            raise RuntimeError(f"Unknown queued task {token}")
-
-        for k in data.keys():
-            if k == "id":
-                assert isinstance(data["id"], int)
-            else:
-                assert data[k] == task[k]
-
-        await message.channel.basic_ack(message.delivery.delivery_tag)
-        queue.task_done()
+    await post_task(client, channel, fake_task_post())
+    await post_task(client, channel, fake_task_post())
+    await post_task(client, channel, fake_task_post())
 
 
 @pytest.mark.asyncio
-async def test_task_report_done(client: TestClient, amqp_connection: aiormq.Connection) -> None:
+async def test_task_report_done(
+    client: TestClient, amqp_connection: aiormq.Connection, fake_task_post: Callable[[], Dict[str, str | bool]]
+) -> None:
     cnx = await anext(amqp_connection)
     channel = await cnx.channel()
 
-    task = await post_task(client, channel)
+    task = await post_task(client, channel, fake_task_post())
     startAt = datetime.now(timezone.utc)
 
     report = {
@@ -104,6 +96,18 @@ async def test_task_report_done(client: TestClient, amqp_connection: aiormq.Conn
     assert taskStatus["endAt"] is None
     assert datetime.fromisoformat(taskStatus["startAt"]) == startAt
 
+    # check that task status don't downgrade
+    report["startAt"] = None
+    report["endAt"] = datetime.now(timezone.utc).isoformat()
+    report["statusCode"] = StatusCodeEnum.QUEUED.name
+
+    taskStatus = await send_report(client, channel, report)
+    assert taskStatus["token"] == report["token"]
+    assert taskStatus["statusCode"] == "INWORK"
+    assert datetime.fromisoformat(taskStatus["startAt"]) == startAt
+    assert taskStatus["endAt"] is None
+
+    # task DONE
     endAt = datetime.now(timezone.utc)
     report["startAt"] = None
     report["endAt"] = endAt.isoformat()
@@ -115,7 +119,7 @@ async def test_task_report_done(client: TestClient, amqp_connection: aiormq.Conn
     assert datetime.fromisoformat(taskStatus["startAt"]) == startAt
     assert datetime.fromisoformat(taskStatus["endAt"]) == endAt
 
-    # check that task with status DONE not rewriting
+    # check that task with status DONE not rewriting by ERROR
     report["startAt"] = None
     report["endAt"] = datetime.now(timezone.utc).isoformat()
     report["statusCode"] = StatusCodeEnum.ERROR.name
@@ -125,3 +129,51 @@ async def test_task_report_done(client: TestClient, amqp_connection: aiormq.Conn
     assert taskStatus["statusCode"] == "DONE"
     assert datetime.fromisoformat(taskStatus["startAt"]) == startAt
     assert datetime.fromisoformat(taskStatus["endAt"]) == endAt
+
+    # check that task with status DONE not rewriting by CANCELED
+    report["startAt"] = None
+    report["endAt"] = datetime.now(timezone.utc).isoformat()
+    report["statusCode"] = StatusCodeEnum.CANCELED.name
+
+    taskStatus = await send_report(client, channel, report)
+    assert taskStatus["token"] == report["token"]
+    assert taskStatus["statusCode"] == "DONE"
+    assert datetime.fromisoformat(taskStatus["startAt"]) == startAt
+    assert datetime.fromisoformat(taskStatus["endAt"]) == endAt
+
+
+@pytest.mark.asyncio
+async def test_task_report_error(
+    client: TestClient, amqp_connection: aiormq.Connection, fake_task_post: Callable[[], Dict[str, str | bool]]
+) -> None:
+    cnx = await anext(amqp_connection)
+    channel = await cnx.channel()
+
+    task = await post_task(client, channel, fake_task_post())
+    startAt = datetime.now(timezone.utc)
+
+    report = {
+        "taskId": task["id"],
+        "token": task["token"],
+        "startAt": startAt.isoformat(),
+        "endAt": None,
+        "statusCode": StatusCodeEnum.ERROR.name,
+        "statusDesc": "",
+    }
+
+    taskStatus = await send_report(client, channel, report)
+    assert taskStatus["token"] == report["token"]
+    assert taskStatus["statusCode"] == "ERROR"
+    assert datetime.fromisoformat(taskStatus["startAt"]) == startAt
+    assert taskStatus["endAt"] is None
+
+    # check that task with status ERROR not rewriting by DONE
+    report["startAt"] = None
+    report["endAt"] = datetime.now(timezone.utc).isoformat()
+    report["statusCode"] = StatusCodeEnum.DONE.name
+
+    taskStatus = await send_report(client, channel, report)
+    assert taskStatus["token"] == report["token"]
+    assert taskStatus["statusCode"] == "ERROR"
+    assert datetime.fromisoformat(taskStatus["startAt"]) == startAt
+    assert taskStatus["endAt"] is None

@@ -10,11 +10,12 @@ from ..worker.tasks_cleaner import TasksCleaner
 from .db import dataBase
 
 logger = logging.getLogger("")
-tasksCleaner = TasksCleaner(taskService)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator:
+    tasksCleaner = TasksCleaner(taskService)
+
     await dataBase.create_tables()
     await taskService.start()
     await reportsConsumer.start(taskService)

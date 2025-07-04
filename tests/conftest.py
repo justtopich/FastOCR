@@ -1,6 +1,8 @@
 import asyncio
 import logging
-from typing import Any, AsyncGenerator, Generator, Iterator
+from random import choice, randrange
+from string import ascii_letters
+from typing import Any, AsyncGenerator, Callable, Dict, Generator, Iterator
 
 import pytest
 from aiormq import Connection
@@ -23,7 +25,31 @@ DATABASE_URL_LOG = (
 )
 
 sync_engine = create_engine(DATABASE_URL)
-sessionFactory = sessionmaker(autocommit=False, autoflush=False, bind=sync_engine)
+sessionFactory = sessionmaker(bind=sync_engine, autocommit=False, autoflush=False)
+
+
+def random_word(min: int, max: int) -> str:
+    return "".join((choice(ascii_letters) for _ in range(randrange(min, max))))
+
+
+def random_path(levels: int, min: int, max: int) -> str:
+    return "/".join(random_word(min, max) for _ in range(levels))
+
+
+def fake_task_post_gen() -> Dict[str, str | bool]:
+    return {
+        "lang": random_word(2, 5),
+        "fileIn": f"{random_path(randrange(1, 5), 1, 6)}/" f"{random_word(2, 5)}.{random_word(2, 5)}",
+        "outPath": f"{random_path(randrange(1, 5), 1, 6)}/{random_word(2, 5)}",
+        "outFormat": random_word(3, 5),
+        "saveIn": choice((True, False)),
+        "saveOut": choice((True, False)),
+    }
+
+
+@pytest.fixture(scope="module")
+def fake_task_post() -> Generator[Callable[[], Dict[str, str | bool]], Any, None]:
+    yield fake_task_post_gen
 
 
 def drop_test_db(schema: str) -> None:
@@ -70,7 +96,14 @@ def client() -> Generator[TestClient, Any, None]:
 @pytest.fixture
 def db() -> Generator[Session, Any, None]:
     with sessionFactory() as session:
-        yield session
+        session.execute(text("SET search_path TO '%s'" % settings.POSTGRES_SCHEMA))
+
+        try:
+            yield session
+        except Exception as e:
+            print(e)
+        finally:
+            session.close()
 
 
 @pytest.fixture

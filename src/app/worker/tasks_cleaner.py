@@ -29,6 +29,7 @@ class TasksCleaner:
         self.expireTimeH = settings.TASK_EXPIRE_H
         self._batchSize = 4
         self.cron = CronTab(settings.TASK_CLEAN_CRON)
+        self.nextStart: datetime = self.cron.next(return_datetime=True, default_utc=False)
 
     @staticmethod
     async def _delete_tasks(pks: List[int]) -> CursorResult[Any]:
@@ -88,11 +89,10 @@ class TasksCleaner:
         logger.info("Stop cleaning process. Deleted %s tasks" % deleted)
 
     async def main(self) -> None:
-        next = self.cron.next(return_datetime=True, default_utc=False)
-        logger.info("Next cleaning process will be at %s" % next)
+        logger.info("Next cleaning process will be at %s" % self.nextStart)
 
         while not self._stop:
-            if next > datetime.now():
+            if self.nextStart > datetime.now():
                 await asyncio.sleep(5)
             else:
                 try:
@@ -100,7 +100,7 @@ class TasksCleaner:
                 except Exception:
                     logger.error(format_exc())
 
-                next = self.cron.next(return_datetime=True, default_utc=False)
+                self.nextStart: datetime = self.cron.next(return_datetime=True, default_utc=False)  # type: ignore
 
         logger.debug("Stopped Task cleaner")
 
