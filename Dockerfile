@@ -12,13 +12,13 @@ ENV PYTHONUNBUFFERED=1 \
    PYTHONPATH="/fastocr/src:PYTHONPATH"
 
 WORKDIR "/fastocr"
-COPY pyproject.toml poetry.lock ./
+COPY pyproject.toml poetry.lock README.md ./
+COPY src /fastocr/src
+
 RUN poetry check
 RUN poetry install --no-interaction --without dev --no-cache && rm -rf $POETRY_CACHE_DIR
 
-COPY src /fastocr/src
-
-WORKDIR "/fastocr/src"
+WORKDIR "/fastocr"
 
 EXPOSE 1752
-CMD ["python", "app/main.py"]
+CMD ["poetry", "run", "start"]

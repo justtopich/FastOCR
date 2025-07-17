@@ -22,3 +22,27 @@ OCR (Optical Character Recognition) service with async API using FastAPI and dis
 
 
 # Setup
+
+Install project.
+```shell
+ poetry install --with dev
+```
+
+
+
+Start by poetry
+
+```shell
+poetry run start
+```
+
+by python directly
+```shell
+poetry run python -m app.main
+```
+
+by uvicorn with extra args
+
+```shell
+poetry run uvicorn app.main:app --host 0.0.0.0 --port 8080 --workers 2
+```

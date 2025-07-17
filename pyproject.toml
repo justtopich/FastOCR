@@ -1,5 +1,5 @@
 [project]
-name = "fastOCR"
+name = "app"
 version = "0.1.0"
 authors = [
     {name = "Alex Whiteeyes", email = "justtopich@gmail.com"}
@@ -7,11 +7,8 @@ authors = [
 description = ""
 readme = "README.md"
 requires-python = "^3.11"
-dynamic = [ "dependencies", "version" ]
-packages = [{ include = "src" }]
-
-[tool.poetry]
-package-mode = false
+packages = [{ include = "src/app" }]
+dynamic = [ "dependencies" ]
 
 [tool.poetry.dependencies]
 fastapi = "^0.115.12"
@@ -41,7 +38,11 @@ requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
 
 [project.scripts]
-start = "src.app.main:main"
+start = 'app.main:main'
+
+# [project.scripts]
+# start = 'app.main:main'
+# up = "cd src && python -m app.main"
 
 [tool.pytest.ini_options]
 pythonpath = [
