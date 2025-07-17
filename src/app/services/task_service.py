@@ -56,6 +56,8 @@ class TaskService:
 
     @_wait_workers_update()
     async def create_task(self, addTask: TaskCreate) -> TaskRead:
+        logger.debug("Creating task %s" % TaskCreate)
+
         if self.isStopping:
             raise UserWarning("Service is stopping")
 
@@ -71,13 +73,14 @@ class TaskService:
 
             raise RuntimeError("fail", e)
         else:
-            fields: Dict[str, Any] = {
+            taskRead = TaskRead(
                 **task.to_dict(),
                 **taskStatus.to_dict(),
-                "token": taskToken.token,
-                "statusCode": StatusCodeEnum(taskStatus.statusId).name,
-            }
-            return TaskRead(**fields)
+                token=taskToken.token,
+                statusCode=StatusCodeEnum(taskStatus.statusId).name,
+            )
+            logger.debug("Created task %s" % dict(taskRead))
+            return taskRead
 
     @staticmethod
     async def get_task(token: uuid.UUID) -> TaskRead | None:

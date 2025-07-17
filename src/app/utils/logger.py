@@ -1,4 +1,5 @@
 import logging
+import os.path
 import re
 
 from ..core.config import settings
@@ -37,6 +38,7 @@ def parse_size(size: str) -> int | None:
 
 LOGGING_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 LOG_ACTION: str | None
+LOGS_PATH = "logs"
 
 match settings.LOG_OLD_ACTION:
     case "compress":
@@ -70,21 +72,21 @@ LOGGING_CONFIG = {
         "app_file_handler": {
             "formatter": "standard",
             "class": "logging.handlers.RotatingFileHandler",
-            "filename": "logs/app.log",
+            "filename": f"{LOGS_PATH}/app.log",
             "maxBytes": parse_size(settings.LOG_MAX_SIZE),
             "backupCount": settings.LOG_MAX_FILES,
         },
         "requests_file_handler": {
             "formatter": "standard",
             "class": "logging.handlers.RotatingFileHandler",
-            "filename": "logs/requests.log",
+            "filename": f"{LOGS_PATH}/requests.log",
             "maxBytes": parse_size(settings.LOG_MAX_SIZE),
             "backupCount": settings.LOG_MAX_FILES,
         },
         "uvicorn_file_handler": {
             "formatter": "standard",
             "class": "logging.handlers.RotatingFileHandler",
-            "filename": "logs/uvicorn.log",
+            "filename": f"{LOGS_PATH}/uvicorn.log",
             "maxBytes": parse_size(settings.LOG_MAX_SIZE),
             "backupCount": settings.LOG_MAX_FILES,
         },
@@ -123,6 +125,9 @@ LOGGING_CONFIG = {
         },
     },
 }
+
+if not os.path.exists(LOGS_PATH):
+    os.mkdir(LOGS_PATH)
 
 
 # loggers = (

@@ -68,8 +68,7 @@ class TasksCleaner:
 
             async for rows in parts.partitions(self._batchSize):
                 if self._stop:
-                    logger.warning("Canceled by stopping")
-                    break
+                    raise asyncio.CancelledError("Canceled by stopping")
 
                 for row in rows:
                     logger.info("Delete task %s" % row[0].token)

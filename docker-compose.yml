@@ -1,0 +1,49 @@
+services:
+  rabbitmq:
+    image: rabbitmq:management
+    container_name: rabbitmq
+    restart: always
+    ports:
+      - 5672:5672
+      - 15672:15672
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_LOG_BASE: /var/log/rabbitmq
+      # RABBITMQ_LOGS: -
+      # RABBITMQ_SASL_LOGS: -
+      # RABBITMQ_CONFIG_FILES: ./etc/rabbitmq/custom_conf.d
+    networks:
+      - backend
+    volumes:
+      - ./docker/logs/rabbitmq:/var/log/rabbitmq
+      # - ./docker/config/rabbitmq:/etc/rabbitmq/custom_conf.d
+    healthcheck:
+        test: rabbitmq-diagnostics -q ping
+        interval: 10s
+        timeout: 10s
+        retries: 5
+
+  fastocr:
+    build: .
+    container_name: fastocr_docker
+    env_file: ".env"
+    environment:
+      POSTGRES_SERVER: host.docker.internal
+      AMQP_HOST: rabbitmq
+      API_PORT: 1752
+      LOG_LEVEL: info
+    volumes:
+      - ./docker/logs/fastocr:/fastocr/src/logs
+    ports:
+      - "${API_PORT}:${API_PORT}"
+    restart: on-failure
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge

@@ -106,6 +106,7 @@ def db() -> Generator[Session, Any, None]:
             session.close()
 
 
+# TODO https://docs.pytest.org/en/stable/deprecations.html#sync-test-depending-on-async-fixture
 @pytest.fixture
 async def amqp_connection() -> AsyncGenerator[Connection, Any]:
     loop = asyncio.get_running_loop()

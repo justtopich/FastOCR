@@ -10,7 +10,7 @@ from starlette.config import Config
 envFile = os.getenv("ENV_FILE", default=".env")
 thisDir = os.path.dirname(os.path.realpath(__file__))
 evnPath = os.path.join(thisDir, "..", "..", "..", envFile)
-config = Config(evnPath)
+config = Config(evnPath)  # if not file, used environment
 
 UPTIME: Final = dtime.datetime.now()
 
@@ -46,8 +46,14 @@ class RabbitMqSettings(BaseSettings):
 
 
 class TaskSettings(BaseSettings):
-    TASK_EXPIRE_H: int = config("TASK_EXPIRE_H", default=-1)
-    TASK_CLEAN_CRON: str = config("TASK_CLEAN_CRON", default="")
+    TASK_EXPIRE_H: int = config("TASK_EXPIRE_H")
+    TASK_CLEAN_CRON: str = config("TASK_CLEAN_CRON")
+
+    @field_validator("TASK_EXPIRE_H", mode="after")
+    @classmethod
+    def task_expire_h_validator(cls, val: int) -> int:
+        assert val == -1 or val > 0, ValueError("TASK_EXPIRE_H")
+        return val
 
 
 class ApiSettings(BaseSettings):

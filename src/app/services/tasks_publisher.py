@@ -21,6 +21,7 @@ class TaskPublisher:
         self.connection = await aiormq.connect(AMQP_URL)
         self.channel = await self.connection.channel()
         await self.channel.queue_declare(settings.AMQP_TASKS_TOPIC, durable=True)
+        logger.debug("Connected to reports queue")
 
     async def publish_task(self, task: Task) -> None:
         logger.info("Publish task %s" % task.token.token)
@@ -30,8 +31,10 @@ class TaskPublisher:
         await self.channel.basic_publish(
             orjson.dumps(msg, default=lambda x: f"{x}"), routing_key=settings.AMQP_TASKS_TOPIC
         )
+        logger.debug("Send message %s" % msg)
 
     async def close(self) -> None:
         logger.info("Close tasks queue")
         if self.connection:
             await self.connection.close()
+        logger.info("Closed tasks queue")

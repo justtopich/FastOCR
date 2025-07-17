@@ -9,11 +9,11 @@ class Task(Base, DictDumpMixin):
     __tablename__ = "task"
 
     status: Mapped["TaskStatus"] = relationship(  # noqa: F821
-        back_populates="task", cascade="all, delete", init=False, repr=False
+        back_populates="task", cascade="all, delete", init=False, repr=False, passive_deletes=True
     )
 
     token: Mapped["TaskToken"] = relationship(  # noqa: F821
-        back_populates="task", cascade="all, delete", init=False, repr=False
+        back_populates="task", cascade="all, delete", init=False, repr=False, passive_deletes=True
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, init=False)

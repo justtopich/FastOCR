@@ -11,8 +11,9 @@ from .status_code import StatusCodeEnum
 class TaskStatus(Base, DictDumpMixin):
     __tablename__ = "task_status"
 
-    task: Mapped["Task"] = relationship(back_populates="status", repr=False, init=False)  # noqa: F821
-
+    task: Mapped["Task"] = relationship(  # noqa: F821
+        back_populates="status", repr=False, init=False, passive_deletes=True
+    )
     taskId: Mapped[int] = mapped_column(ForeignKey("task.id", ondelete="CASCADE"), name="task_id", primary_key=True)
     statusId: Mapped[int] = mapped_column(
         ForeignKey("status_code.id"), name="status_id", default=StatusCodeEnum.QUEUED

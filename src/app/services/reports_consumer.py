@@ -18,7 +18,7 @@ logger = logging.getLogger("")
 class ReportsConsumer:
     _connection: AbstractConnection
     _channel: aiormq.Channel
-    taskService = TaskService
+    taskService: TaskService
 
     async def _on_message(self, message: DeliveredMessage) -> None:
         """
@@ -73,6 +73,7 @@ class ReportsConsumer:
     async def stop(self) -> None:
         logger.info("Close reports queue")
         await self._connection.close()
+        logger.info("Closed reports queue")
 
 
 reportsConsumer = ReportsConsumer()
