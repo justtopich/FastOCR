@@ -1,12 +1,14 @@
 from sqlalchemy import Boolean, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from ..core.config import settings
 from ..core.db import Base
 from ..core.models import DictDumpMixin
 
 
 class Task(Base, DictDumpMixin):
     __tablename__ = "task"
+    __table_args__ = {"schema": settings.POSTGRES_SCHEMA}
 
     status: Mapped["TaskStatus"] = relationship(  # noqa: F821
         back_populates="task", cascade="all, delete", init=False, repr=False, passive_deletes=True

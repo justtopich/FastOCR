@@ -11,6 +11,7 @@ OCR (Optical Character Recognition) service with async API using FastAPI and dis
 * [**RabbitMQ**](https://www.rabbitmq.com/): message broker to communicate with workers.
 * [**Pytest**](https://pytest.org) simple but effective tests.
 * [**Poetry**](https://python-poetry.org/) Python packaging and dependency management made easy.
+* [**OAuth2**](https://oauth.net/2). Industry-standard protocol for authorization.
 * [**Docker Compose**](https://www.docker.com) for create and running multi-container applications on Docker.
 * [**pre-commit**](https://pre-commit.com/) manager for git pre-commit hooks:
   * black
@@ -23,26 +24,47 @@ OCR (Optical Character Recognition) service with async API using FastAPI and dis
 
 # Setup
 
-Install project.
+## Requirements:
+
+- PostgreSQL
+- RabbitMQ (or use `docker-compose_rabbitmq.yml`)
+
+## Installation
+
+Configure credentials and connections in `.env` file.
+
+Install project:
+
 ```shell
- poetry install --with dev
+ poetry install
 ```
 
-
-
-Start by poetry
+Start by poetry:
 
 ```shell
 poetry run start
 ```
 
-by python directly
+by python directly:
 ```shell
 poetry run python -m app.main
 ```
 
-by uvicorn with extra args
+by uvicorn with extra args:
 
 ```shell
 poetry run uvicorn app.main:app --host 0.0.0.0 --port 8080 --workers 2
+```
+
+
+
+## Using docker-compose
+
+```shell
+docker-compose up
+```
+
+with rabbitMQ
+```shell
+docker-compose -f docker-compose_rabbitmq.yml up
 ```

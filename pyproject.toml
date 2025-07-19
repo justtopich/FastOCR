@@ -20,6 +20,7 @@ sqlalchemy = "^2.0.41"
 asyncpg = "^0.30.0"
 orjson = "^3.10.18"
 crontab = "^1.0.4"
+alembic = "^1.16.4"
 
 [tool.poetry.group.dev.dependencies]
 pre-commit = "^4.2.0"
@@ -37,12 +38,8 @@ pytest-asyncio = "^1.0.0"
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
 
-[project.scripts]
+[tool.poetry.scripts]
 start = 'app.main:main'
-
-# [project.scripts]
-# start = 'app.main:main'
-# up = "cd src && python -m app.main"
 
 [tool.pytest.ini_options]
 pythonpath = [
