@@ -13,10 +13,11 @@ evnPath = os.path.join(thisDir, "..", "..", "..", envFile)
 config = Config(evnPath)  # if not file, used environment
 
 UPTIME: Final = dtime.datetime.now()
+PID: Final = os.getpid()
 
 
 class AppSettings(BaseSettings):
-    APP_NAME: str = config("APP_NAME")
+    APP_NAME: str = config("APP_NAME", default="fastocr")
     APP_VERSION: str = config("APP_VERSION")
 
 
@@ -37,8 +38,8 @@ class PostgresSettings(BaseSettings):
 class RabbitMqSettings(BaseSettings):
     AMQP_HOST: str = config("AMQP_HOST", default="localhost")
     AMQP_PORT: int = config("AMQP_PORT", default=15672)
-    AMQP_USER: str = config("AMQP_USER", default="guest")
-    AMQP_PSW: str = config("AMQP_PSW", default="guest")
+    AMQP_USER: str = config("AMQP_USER")
+    AMQP_PSW: str = config("AMQP_PSW")
     AMQP_TASKS_TOPIC: str = config("AMQP_TASKS_TOPIC", default="tasks")
     AMQP_REPORTS_TOPIC: str = config("AMQP_REPORTS_TOPIC", default="reports")
     AMQP_NAME_PREFIX: str = config("AMQP_NAME_PREFIX", default="worker")
@@ -48,6 +49,11 @@ class RabbitMqSettings(BaseSettings):
 class TaskSettings(BaseSettings):
     TASK_EXPIRE_H: int = config("TASK_EXPIRE_H")
     TASK_CLEAN_CRON: str = config("TASK_CLEAN_CRON")
+    CELERY_AMQP_HOST: str = config("CELERY_AMQP_HOST")
+    CELERY_AMQP_PORT: int = config("CELERY_AMQP_PORT", default=5432)
+    CELERY_AMQP_USER: str = config("CELERY_AMQP_USER")
+    CELERY_AMQP_PSW: str = config("CELERY_AMQP_PSW")
+    # CELERY_TOPIC: str = config("CELERY_TOPIC", default="celery")
 
     @field_validator("TASK_EXPIRE_H", mode="after")
     @classmethod

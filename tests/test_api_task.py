@@ -118,5 +118,5 @@ def test_task_start_validation(client: TestClient) -> None:
                 json=task,
             )
 
-            assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+            assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
         task[k] = testTasks[0][k]

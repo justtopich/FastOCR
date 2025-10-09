@@ -90,6 +90,13 @@ LOGGING_CONFIG = {
             "maxBytes": parse_size(settings.LOG_MAX_SIZE),
             "backupCount": settings.LOG_MAX_FILES,
         },
+        "celery.utils.functional": {
+            "formatter": "standard",
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": f"{LOGS_PATH}/celery.log",
+            "maxBytes": parse_size(settings.LOG_MAX_SIZE),
+            "backupCount": settings.LOG_MAX_FILES,
+        },
     },
     "loggers": {
         "root": {
@@ -119,6 +126,11 @@ LOGGING_CONFIG = {
             "propagate": False,
         },
         "task_cleaner": {
+            "handlers": ["default", "app_file_handler"],
+            "level": settings.LOG_LEVEL,
+            "propagate": False,
+        },
+        "celery": {
             "handlers": ["default", "app_file_handler"],
             "level": settings.LOG_LEVEL,
             "propagate": False,

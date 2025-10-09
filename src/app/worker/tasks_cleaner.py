@@ -5,6 +5,7 @@ from traceback import format_exc
 from typing import Any, List
 
 from asyncpg.pgproto.pgproto import timedelta
+from celery import Task as CeleryTask
 from crontab import CronTab
 from sqlalchemy import CursorResult, delete, select
 from sqlalchemy.dialects import postgresql
@@ -14,16 +15,23 @@ from ..core.db import dataBase
 from ..models.task import Task
 from ..models.task_status import TaskStatus
 from ..models.task_token import TaskToken
-from ..services.task_service import TaskService
+from ..services.task_service import taskService
 
 logger = logging.getLogger("task_cleaner")
 
 
-class TasksCleaner:
-    worker: asyncio.Task[None]
-    taskService: TaskService
+class TasksCleaner(CeleryTask):
+    # worker: asyncio.Task[None]
+    name = "TasksCleaner"
+    worker: asyncio.Task
 
-    def __init__(self, taskService: TaskService) -> None:
+    # autoretry_for = (TypeError,)
+    # max_retries = 5
+    # retry_backoff = True
+    # retry_backoff_max = 700
+    # retry_jitter = False
+
+    def __init__(self) -> None:
         self._stop = False
         self.taskService = taskService
         self.expireTimeH = settings.TASK_EXPIRE_H
@@ -87,7 +95,7 @@ class TasksCleaner:
 
         logger.info("Stop cleaning process. Deleted %s tasks" % deleted)
 
-    async def main(self) -> None:
+    async def run(self) -> None:
         logger.info("Next cleaning process will be at %s" % self.nextStart)
 
         while not self._stop:
@@ -108,7 +116,7 @@ class TasksCleaner:
             logger.warning("Tasks Cleaner disabled")
         else:
             logger.info(f"Tasks expiration time is set for {self.expireTimeH} hours")
-            self.worker = asyncio.create_task(self.main())
+            self.worker = asyncio.create_task(self.run())
 
     async def stop(self) -> None:
         if self.expireTimeH != -1:

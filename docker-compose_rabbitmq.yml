@@ -46,6 +46,32 @@ services:
     networks:
       - backend
 
+  celery_worker:
+    build: .
+    env_file: ".env"
+    volumes:
+      - ./docker/logs/fastocr:/fastocr/src/logs
+    command: celery -A app.worker.celery worker --loglevel=info --pool=solo
+    restart: on-failure
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend
+
+  celery_beat:
+    build: .
+    env_file: ".env"
+    volumes:
+      - ./docker/logs/fastocr:/fastocr/src/logs
+    command: celery -A app.worker.celery beat --loglevel=info
+    restart: on-failure
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend
+
 networks:
   backend:
     driver: bridge

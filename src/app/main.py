@@ -13,7 +13,7 @@ def main() -> None:
         "app.main:app",
         host=settings.API_HOST,
         port=settings.API_PORT,
-        reload=True,
+        # reload=True,
         workers=2,
         log_config=LOGGING_CONFIG,
         # log_level=None,

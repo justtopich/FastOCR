@@ -6,3 +6,5 @@ docker/
 **/*.log
 **/__pycache__/
 /src/app/logs/
+PID
+tests/file.lock
