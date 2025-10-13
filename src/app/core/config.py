@@ -66,6 +66,7 @@ class ApiSettings(BaseSettings):
     API_HOST: str = config("API_HOST", default="0.0.0.0")
     API_PORT: int = config("API_PORT", default=1752)
     API_CORS: str = config("API_CORS", default="*")
+    API_STATIC_PATH: str = config("API_STATIC_PATH", default="static")
 
 
 class LoggerSettings(BaseSettings):
@@ -89,6 +90,13 @@ class LoggerSettings(BaseSettings):
         val = val.lower()
         assert val in ("compress", "delete"), ValueError("wrong LOG_OLD_ACTION settings")
         return val
+
+
+class SecuritySettings(BaseSettings):
+    SECRET_KEY: str = config("SECRET_KEY")
+    ALGORITHM: str = config("ALGORITHM", default="HS256")
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = config("ACCESS_TOKEN_EXPIRE_MINUTES", default=30)
+    REFRESH_TOKEN_EXPIRE_DAYS: int = config("REFRESH_TOKEN_EXPIRE_DAYS", default=7)
 
 
 class Settings(AppSettings, ApiSettings, PostgresSettings, RabbitMqSettings, TaskSettings, LoggerSettings):
