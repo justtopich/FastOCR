@@ -94,5 +94,6 @@ poetry run pytest
 Git hooks will run on every commit. To run manually execute
 
 ```sh
-poettry pre-commit run --all-files
+git add *
+poetry run pre-commit run --all-files
 ```
