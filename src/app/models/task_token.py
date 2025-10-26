@@ -18,8 +18,5 @@ class TaskToken(Base, DictDumpMixin):
     )
     taskId: Mapped[int] = mapped_column(ForeignKey(Task.id, ondelete="CASCADE"), name="task_id", primary_key=True)
     token: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        index=True,
-        nullable=False,
-        default_factory=uuid.uuid4,
+        UUID(as_uuid=True), index=True, nullable=False, default_factory=uuid.uuid4
     )

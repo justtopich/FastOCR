@@ -1,11 +1,12 @@
 import asyncio
 import logging
 from random import choice, randrange
-from string import ascii_letters
+from string import ascii_letters, digits, punctuation
 from typing import Any, AsyncGenerator, Callable, Dict, Generator, Iterator
 
 import pytest
 from aiormq import Connection
+from faker import Faker
 from fastapi.testclient import TestClient
 from sqlalchemy import CursorResult, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
@@ -15,6 +16,7 @@ from src.app.main import app
 from src.app.services.tasks_publisher import AMQP_URL
 
 logger = logging.getLogger(__name__)
+fake = Faker()
 
 DATABASE_URI = settings.POSTGRES_URI
 DATABASE_PREFIX = settings.POSTGRES_SYNC_PREFIX
@@ -28,12 +30,33 @@ sync_engine = create_engine(DATABASE_URL)
 sessionFactory = sessionmaker(bind=sync_engine, autocommit=False, autoflush=False)
 
 
-def random_word(min: int, max: int) -> str:
-    return "".join((choice(ascii_letters) for _ in range(randrange(min, max))))
+def random_word(min: int, max: int, withDigits: bool = False, withSymbols: bool = False) -> str:
+    chars = ascii_letters
+
+    if withDigits:
+        chars += digits
+    if withSymbols:
+        chars += punctuation
+
+    return "".join((choice(chars) for _ in range(randrange(min, max))))
 
 
 def random_path(levels: int, min: int, max: int) -> str:
     return "/".join(random_word(min, max) for _ in range(levels))
+
+
+def fake_user_gen() -> Dict[str, str]:
+    return {
+        "name": random_word(3, 41),
+        "email": fake.email(),
+        "note": fake.text(max_nb_chars=300),
+        "password": random_word(6, 30, True),
+    }
+
+
+@pytest.fixture(scope="module")
+def fake_user() -> Generator[Callable[[], Dict[str, str]], Any, None]:
+    yield fake_user_gen
 
 
 def fake_task_post_gen() -> Dict[str, str | bool]:

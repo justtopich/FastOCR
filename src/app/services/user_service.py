@@ -1,9 +1,13 @@
 import logging
+from typing import Optional
+
+from sqlalchemy.exc import IntegrityError
 
 from ..core.db import dataBase
+from ..core.security import verify_password
 from ..crud.user import UserCRUD
 from ..models.user import User
-from ..schemas.user import UserCreate
+from ..schemas.user import UserCreate, UserUpdate
 
 logger = logging.getLogger("security")
 
@@ -13,11 +17,74 @@ class UserService:
     @staticmethod
     async def create_user(user: UserCreate) -> User:
         async with dataBase.get_session() as session:
-            user = await UserCRUD.create(session, user)
+            try:
+                user = await UserCRUD.create_user(session, user)
+            except IntegrityError as e:
+                if e.args:
+                    if "email" in e.args[0] or "name" in e.args[0]:
+                        raise NameError("login or email already exists")
         return user
+
+    @staticmethod
+    async def get_user(username: Optional[str] = None, userEmail: Optional[str] = None) -> User:
+        if username:
+            username = username.lower()  # type: ignore
+        else:
+            userEmail = userEmail.lower()  # type: ignore
+
+        async with dataBase.get_session() as session:
+            user = await UserCRUD.read_user(session, username or userEmail)
+        return user
+
+    @staticmethod
+    async def update_user(username: str, userUpdate: UserUpdate) -> User:
+        username = username.lower()
+
+        async with dataBase.get_session() as session:
+            userDb = await UserCRUD.read_user(session, username)
+            if not userDb:
+                raise KeyError("User not found")
+
+            if userUpdate.email and await UserCRUD.read_user(session, userUpdate.email):  #
+                raise KeyError("Email is already registered")
+
+            user = await UserCRUD.update_user(
+                session, userDb.id, userUpdate.email, userUpdate.note, userUpdate.password
+            )
+
+        return user
+
+    @staticmethod
+    async def delete_user(username: str) -> None:
+        username = username.lower()
+
+        async with dataBase.get_session() as session:
+            userDb = await UserCRUD.read_user(session, username)
+            if not userDb:
+                raise KeyError("User not found")
+
+            await UserCRUD.delete_user(session, userDb)
 
     @staticmethod
     async def disable(user: User) -> None: ...
 
     @staticmethod
     async def enable(user: User) -> None: ...
+
+    @staticmethod
+    async def authenticate_user(login: str, password: str) -> User | None:
+        """
+
+        :param login: username or email
+        :param password: plain
+        :return: User if he exists
+        """
+        async with dataBase.get_session() as session:
+            user = await UserCRUD.read_user(session, usernameOrEmail=login)
+
+            if not user:
+                return None
+
+            if not verify_password(password, user.password):
+                return None
+            return user

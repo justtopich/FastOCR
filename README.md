@@ -97,3 +97,17 @@ Git hooks will run on every commit. To run manually execute
 git add *
 poetry run pre-commit run --all-files
 ```
+
+## Migration
+
+To make migration run
+
+```shell
+poetry run alembic upgrade head
+```
+
+Add changes
+
+```shell
+poetry run alembic revision --autogenerate -m "comment"
+```

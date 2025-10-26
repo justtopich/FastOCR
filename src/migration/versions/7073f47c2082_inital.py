@@ -34,8 +34,8 @@ def upgrade() -> None:
         sa.Column("file_in", sa.String(length=255), nullable=False),
         sa.Column("out_path", sa.String(length=255), nullable=False),
         sa.Column("out_format", sa.String(length=5), nullable=False),
-        sa.Column("save_in", sa.Boolean(), nullable=False),
-        sa.Column("save_out", sa.Boolean(), nullable=False),
+        sa.Column("save_in", sa.Boolean(), nullable=False, server_default="False"),
+        sa.Column("save_out", sa.Boolean(), nullable=False, server_default="False"),
         sa.PrimaryKeyConstraint("id"),
         schema="fastocr",
     )
@@ -45,7 +45,7 @@ def upgrade() -> None:
         sa.Column("status_id", sa.SMALLINT(), nullable=False),
         sa.Column("start_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("end_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")),
         sa.ForeignKeyConstraint(
             ["status_id"],
             ["fastocr.status_code.id"],
