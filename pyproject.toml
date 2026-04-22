@@ -24,6 +24,7 @@ alembic = "^1.16.4"
 celery = "^5.5.3"
 bcrypt = "^5.0.0"
 python-multipart = "^0.0.20"
+python-jose = "^3.5.0"
 
 [tool.poetry.group.dev.dependencies]
 pre-commit = "^4.2.0"

@@ -135,6 +135,8 @@ LOGGING_CONFIG = {
             "level": settings.LOG_LEVEL,
             "propagate": False,
         },
+        "security": {"handlers": ["default", "app_file_handler"], "level": settings.LOG_LEVEL, "propagate": False},
+        "database": {"handlers": ["default", "app_file_handler"], "level": settings.LOG_LEVEL, "propagate": False},
     },
 }
 

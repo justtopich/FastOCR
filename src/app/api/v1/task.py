@@ -1,20 +1,21 @@
 import uuid
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
+from ...core.security import oauth2_scheme
 from ...schemas.task import TaskCreate, TaskRead, TaskStatusRead
 from ...services.task_service import taskService
 
 router = APIRouter(prefix="/task", tags=["task"])
 
 
-@router.post("/start", status_code=201, response_model=TaskRead)
+@router.post("/start", status_code=201, response_model=TaskRead, dependencies=[Depends(oauth2_scheme)])
 async def task_start(request: Request, post: TaskCreate) -> TaskRead:
     taskRead = await taskService.create_task(post)
     return taskRead
 
 
-@router.get("/read", status_code=200, response_model=TaskRead)
+@router.get("/read", status_code=200, response_model=TaskRead, dependencies=[Depends(oauth2_scheme)])
 async def task_read(request: Request, token: uuid.UUID) -> TaskRead:
     taskRead = await taskService.get_task(token=token)
 
@@ -24,7 +25,7 @@ async def task_read(request: Request, token: uuid.UUID) -> TaskRead:
         return taskRead
 
 
-@router.get("/status", status_code=200, response_model=TaskStatusRead)
+@router.get("/status", status_code=200, response_model=TaskStatusRead, dependencies=[Depends(oauth2_scheme)])
 async def task_status(request: Request, token: uuid.UUID) -> TaskStatusRead:
     # worker = Worker(name="olo", lang=["gg"], threads=3)
     # await taskService.register_worker(worker)

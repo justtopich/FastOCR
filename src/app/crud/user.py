@@ -1,4 +1,6 @@
 import datetime
+import logging
+from typing import Optional
 
 from pydantic import validate_email
 from sqlalchemy import delete, select
@@ -7,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.security import get_password_hash
 from ..models.user import User
 from ..schemas.user import UserCreate
+
+logger = logging.getLogger("")
 
 
 class UserCRUD:
@@ -20,12 +24,18 @@ class UserCRUD:
         return user
 
     @staticmethod
-    async def read_user(session: AsyncSession, usernameOrEmail: str) -> User:
-        if "@" in usernameOrEmail:
-            query = select(User).where(User.email == usernameOrEmail)
+    async def read_user(
+        session: AsyncSession, userId: Optional[int] = None, usernameOrEmail: Optional[str] = None
+    ) -> User:
+        if userId:
+            query = select(User).where(User.id == userId)
         else:
-            query = select(User).where(User.name == usernameOrEmail)
+            if usernameOrEmail and "@" in usernameOrEmail:
+                query = select(User).where(User.email.User.email == usernameOrEmail)  # type: ignore
+            else:
+                query = select(User).where(User.name == usernameOrEmail)
 
+        # logger.debug(query.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
         user = await session.scalar(query)
         return user
 

@@ -4,7 +4,7 @@ from typing import Optional
 from sqlalchemy.exc import IntegrityError
 
 from ..core.db import dataBase
-from ..core.security import verify_password
+from ..core.security import validate_password, verify_password
 from ..crud.user import UserCRUD
 from ..models.user import User
 from ..schemas.user import UserCreate, UserUpdate
@@ -26,14 +26,17 @@ class UserService:
         return user
 
     @staticmethod
-    async def get_user(username: Optional[str] = None, userEmail: Optional[str] = None) -> User:
+    async def get_user(
+        userId: Optional[int] = None, username: Optional[str] = None, userEmail: Optional[str] = None
+    ) -> User:
         if username:
             username = username.lower()  # type: ignore
-        else:
+        elif userEmail:
             userEmail = userEmail.lower()  # type: ignore
 
         async with dataBase.get_session() as session:
-            user = await UserCRUD.read_user(session, username or userEmail)
+            user = await UserCRUD.read_user(session, userId, username or userEmail)
+
         return user
 
     @staticmethod
@@ -41,12 +44,15 @@ class UserService:
         username = username.lower()
 
         async with dataBase.get_session() as session:
-            userDb = await UserCRUD.read_user(session, username)
+            userDb = await UserCRUD.read_user(session, usernameOrEmail=username)
             if not userDb:
                 raise KeyError("User not found")
 
-            if userUpdate.email and await UserCRUD.read_user(session, userUpdate.email):  #
+            if userUpdate.email and await UserCRUD.read_user(session, usernameOrEmail=userUpdate.email):  #
                 raise KeyError("Email is already registered")
+
+            if userUpdate.password:
+                await validate_password(userUpdate.password)
 
             user = await UserCRUD.update_user(
                 session, userDb.id, userUpdate.email, userUpdate.note, userUpdate.password
@@ -59,7 +65,7 @@ class UserService:
         username = username.lower()
 
         async with dataBase.get_session() as session:
-            userDb = await UserCRUD.read_user(session, username)
+            userDb = await UserCRUD.read_user(session, usernameOrEmail=username)
             if not userDb:
                 raise KeyError("User not found")
 
@@ -72,19 +78,19 @@ class UserService:
     async def enable(user: User) -> None: ...
 
     @staticmethod
-    async def authenticate_user(login: str, password: str) -> User | None:
+    async def authenticate_user(userName: str, password: str) -> User | None:
         """
 
-        :param login: username or email
+        :param userName: username or email
         :param password: plain
         :return: User if he exists
         """
         async with dataBase.get_session() as session:
-            user = await UserCRUD.read_user(session, usernameOrEmail=login)
+            user = await UserCRUD.read_user(session, usernameOrEmail=userName)
 
             if not user:
                 return None
-
-            if not verify_password(password, user.password):
+            if not await verify_password(password, user.password):
                 return None
+
             return user

@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Integer, String
+from sqlalchemy import BigInteger, Boolean, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..core.config import settings
@@ -18,7 +18,7 @@ class Task(Base, DictDumpMixin):
         back_populates="task", cascade="all, delete", init=False, repr=False, passive_deletes=True
     )
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True, init=False)
+    id: Mapped[BigInteger] = mapped_column(BigInteger, primary_key=True, autoincrement=True, init=False)
     lang: Mapped[str] = mapped_column(String(5), nullable=False)
     fileIn: Mapped[str] = mapped_column(String(255), name="file_in", nullable=False)
     outPath: Mapped[str] = mapped_column(String(255), name="out_path", nullable=False)

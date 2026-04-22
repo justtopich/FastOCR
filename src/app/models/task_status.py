@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..core.config import settings
@@ -17,7 +17,9 @@ class TaskStatus(Base, DictDumpMixin):
     task: Mapped["Task"] = relationship(  # noqa: F821
         back_populates="status", repr=False, init=False, passive_deletes=True
     )
-    taskId: Mapped[int] = mapped_column(ForeignKey(Task.id, ondelete="CASCADE"), name="task_id", primary_key=True)
+    taskId: Mapped[BigInteger] = mapped_column(
+        ForeignKey(Task.id, ondelete="CASCADE"), name="task_id", primary_key=True
+    )
     statusId: Mapped[int] = mapped_column(
         ForeignKey(StatusCode.id),
         name="status_id",

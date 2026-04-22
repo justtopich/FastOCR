@@ -99,8 +99,9 @@ class SecuritySettings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = config("REFRESH_TOKEN_EXPIRE_DAYS", default=7)
 
 
-class Settings(AppSettings, ApiSettings, PostgresSettings, RabbitMqSettings, TaskSettings, LoggerSettings):
-    pass
+class Settings(
+    AppSettings, ApiSettings, PostgresSettings, RabbitMqSettings, TaskSettings, LoggerSettings, SecuritySettings
+): ...  # noqa: E701
 
 
 settings = Settings()

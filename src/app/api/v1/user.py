@@ -1,17 +1,18 @@
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
-# from ...core.config import settings
+from ...core.security import oauth2_scheme
+from ...models.user import User
 from ...schemas.user import UserCreate, UserRead, UserUpdate
 from ...services.user_service import UserService
-
-# from fastapi.security import OAuth2PasswordRequestForm
-
+from ..dependencies import get_current_superuser
 
 router = APIRouter(prefix="/user", tags=["user"])
 
 
-@router.post("/add", response_model=UserRead, status_code=201)
-async def user_add(request: Request, userCreate: UserCreate) -> UserRead:
+@router.post("/add", response_model=UserRead, status_code=201, dependencies=[Depends(oauth2_scheme)])
+async def user_add(
+    request: Request, userCreate: UserCreate, clientUser: User = Depends(get_current_superuser)
+) -> UserRead:
     try:
         user = await UserService.create_user(userCreate)
     except NameError as e:
@@ -20,8 +21,10 @@ async def user_add(request: Request, userCreate: UserCreate) -> UserRead:
         return user
 
 
-@router.patch("/{username}", response_model=UserRead, status_code=200)
-async def user_update(request: Request, username: str, userUpdate: UserUpdate) -> UserRead:
+@router.patch("/{username}", response_model=UserRead, status_code=200, dependencies=[Depends(oauth2_scheme)])
+async def user_update(
+    request: Request, username: str, userUpdate: UserUpdate, clientUser: User = Depends(get_current_superuser)
+) -> UserRead:
     username = username.lower()
 
     try:
@@ -32,19 +35,29 @@ async def user_update(request: Request, username: str, userUpdate: UserUpdate) -
         return user
 
 
-@router.get("/{username}", response_model=UserRead, status_code=200)
-async def user_get(request: Request, username: str) -> UserRead:
+@router.get(
+    "/{username}",
+    response_model=UserRead,
+    status_code=200,
+    dependencies=[Depends(get_current_superuser), Depends(oauth2_scheme)],
+)
+async def user_get(
+    request: Request,
+    username: str,
+) -> UserRead:
     username = username.lower()
 
-    user = await UserService.get_user(username)
+    user = await UserService.get_user(username=username)
     if not user:
         raise HTTPException(status_code=404, detail="not found")
 
-    return user
+    return UserRead(**user.to_dict())
 
 
-@router.delete("/{username}", status_code=200)
-async def user_delete(request: Request, username: str) -> dict[str, str]:
+@router.delete("/{username}", status_code=200, dependencies=[Depends(oauth2_scheme)])
+async def user_delete(
+    request: Request, username: str, clientUser: User = Depends(get_current_superuser)
+) -> dict[str, str]:
     username = username.lower()
 
     try:

@@ -49,6 +49,7 @@ def create_app(router: APIRouter) -> FastAPI:
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
 
     app.include_router(router)
+    print("whereI", os.path.dirname(os.path.realpath(__file__)))
     app.mount("/static", StaticFiles(directory=API_STATIC_PATH), name="static")
     setup_docs(app)
 

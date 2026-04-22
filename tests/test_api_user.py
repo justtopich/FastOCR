@@ -7,17 +7,24 @@ from fastapi.testclient import TestClient
 
 logger = logging.getLogger(__name__)
 testUsers = [
-    {"name": "123", "email": "1@1.com", "note": None, "password": "123456"},
-    {"name": "-sE_" * 10, "email": f"{'1' * 94}@1.com", "note": "1" * 300, "password": "123!aAsD-_" * 3},
+    {"name": "123", "email": "1@1.com", "note": None, "password": "12345678", "superuser": False},
+    {
+        "name": "-sE_" * 10,
+        "email": f"{'1' * 94}@1.com",
+        "note": "1" * 300,
+        "password": "123!aAsD-_#$%fvf",
+        "superuser": False,
+    },
 ]
 
 
 def verify_user_response(user: dict[str, any], body: dict[str, int | str | None], updated=False) -> None:
-    assert len(body.keys()) == 6, "user receive excess fields"
+    assert len(body.keys()) == 7, "user receive excess fields"
 
     assert body["name"] == user["name"].lower()
     assert body["email"] == user["email"].lower()
     assert body["note"] == user["note"]
+    assert body["superuser"] == user["superuser"]
 
     assert isinstance(body["id"], int)
     datetime.fromisoformat(body["createdAt"])
@@ -81,13 +88,17 @@ def test_add_user(client: TestClient, fake_user: Callable[[], Dict[str, str]]) -
             "/api/v1/user/add",
             json=user,
         )
+        if response.status_code != status.HTTP_201_CREATED:
+            logger.error("create user %s: %s" % (user["name"], response.text))
 
         assert response.status_code == status.HTTP_201_CREATED
         verify_user_response(user, response.json())
 
         logger.info(f'Created user {user["name"]}')
 
-        response = client.get(f"/api/v1/user/{user['name']}")
+        response = client.get(
+            f"/api/v1/user/{user['name']}",
+        )
         assert response.status_code == status.HTTP_200_OK
         verify_user_response(user, response.json())
 
@@ -99,6 +110,8 @@ def test_add_user_uniq(client: TestClient, fake_user: Callable[[], Dict[str, str
         "/api/v1/user/add",
         json=user,
     )
+    if response.status_code != status.HTTP_201_CREATED:
+        logger.error("create user %s: %s" % (user["name"], response.text))
 
     assert response.status_code == status.HTTP_201_CREATED
 
