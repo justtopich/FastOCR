@@ -1,10 +1,9 @@
 import asyncio
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from traceback import format_exc
 from typing import Any, List
 
-from asyncpg.pgproto.pgproto import timedelta
 from celery import Task as CeleryTask
 from crontab import CronTab
 from sqlalchemy import CursorResult, delete, select

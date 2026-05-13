@@ -1,16 +1,16 @@
 import uvicorn
 
-from app.api import router
-from app.core.config import settings
-from app.core.setup import create_app
-from app.utils.logger import LOGGING_CONFIG
+from fastocr_server.api import router
+from fastocr_server.core.config import settings
+from fastocr_server.core.setup import create_app
+from fastocr_server.utils.logger import LOGGING_CONFIG
 
 app = create_app(router)
 
 
 def main() -> None:
     uvicorn.run(
-        "app.main:app",
+        "fastocr_server.main:app",
         host=settings.API_HOST,
         port=settings.API_PORT,
         # reload=True,

@@ -1,8 +1,9 @@
 services:
   fastocr:
-    build: .
-    container_name: fastocr_docker
-    env_file: ".env"
+    container_name: fastocr_server
+    build:
+        dockerfile: server/Dockerfile
+    env_file: server/.env
     environment:
       PYTHONDONTWRITEBYTECODE: 1
       PYTHONUNBUFFERED: 1
@@ -11,25 +12,25 @@ services:
       API_PORT: 1752
       LOG_LEVEL: info
     volumes:
-      - ./docker/logs/fastocr:/fastocr/src/logs
-    ports:
-      - "${API_PORT}:${API_PORT}"
-#    restart: on-failure
+      - ./docker/sever/logs/fastocr:/fastocr/src/logs
+    # ports:
+      # - "${API_PORT}:${API_PORT}"
+    #    restart: on-failure
 
-#  celery_worker:
-#    build: .
-#    env_file: ".env"
-#    environment:
-#      CELERY_AMQP_HOST: host.docker.internal
-#    volumes:
-#      - ./docker/logs/fastocr:/fastocr/src/logs
-#    command: celery -A src.app.worker.celery.celeryApp worker --loglevel=info --concurrency=1
+    #  celery_worker:
+    #    build: .
+    #    env_file: ".env"
+    #    environment:
+    #      CELERY_AMQP_HOST: host.docker.internal
+    #    volumes:
+    #      - ./docker/logs/fastocr:/fastocr/src/logs
+    #    command: celery -A src.app.worker.celery.celeryApp worker --loglevel=info --concurrency=1
 
-  celery_beat:
-    build: .
-    env_file: ".env"
-    environment:
-      CELERY_AMQP_HOST: host.docker.internal
-    volumes:
-      - ./docker/logs/fastocr:/fastocr/src/logs
-    command: celery -A src.app.worker.celery.celeryApp beat --loglevel=info
+      # celery_beat:
+        # build: .
+        # env_file: "./server/.env"
+        # environment:
+          # CELERY_AMQP_HOST: host.docker.internal
+        # volumes:
+          # - ./docker/server/logs/fastocr:/fastocr/src/logs
+        # command: celery -A src.app.worker.celery.celeryApp beat --loglevel=info
