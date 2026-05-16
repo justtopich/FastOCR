@@ -10,6 +10,7 @@ from typing import Sequence, Union
 
 import sqlalchemy as sa
 from alembic import op
+from fastocr_server.models.status_code import StatusCodeEnum
 
 # revision identifiers, used by Alembic.
 revision: str = "7073f47c2082"
@@ -27,6 +28,12 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         schema="fastocr",
     )
+
+    rows = ','.join(str((code.value, code.name)) for code in StatusCodeEnum)
+    op.execute(
+        'INSERT INTO fastocr.status_code (id, code) VALUES ' + rows
+    )
+
     op.create_table(
         "task",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),

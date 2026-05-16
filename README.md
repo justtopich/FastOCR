@@ -9,6 +9,7 @@ OCR (Optical Character Recognition) service with async API using FastAPI and dis
 * [**PostgreSQL**](https://www.postgresql.org) as the SQL database.
 * [**SQLAlchemy v2**](https://docs.sqlalchemy.org/en/20/changelog/whatsnew_20.html): Python SQL ORM toolkit.
 * [**RabbitMQ**](https://www.rabbitmq.com/): message broker to communicate with workers.
+* [**Surya**](https://github.com/datalab-to/surya): OCR, layout analysis, reading order, table recognition in 90+ languages.
 * [**Pytest**](https://pytest.org) simple but effective tests.
 * [**Poetry**](https://python-poetry.org/) Python packaging and dependency management made easy.
 * [**OAuth2**](https://oauth.net/2). Industry-standard protocol for authorization.
@@ -18,8 +19,6 @@ OCR (Optical Character Recognition) service with async API using FastAPI and dis
   * mypy
   * flake8
   * isort
-
-
 
 
 # Setup
@@ -54,15 +53,22 @@ Start by poetry:
 poetry run start
 ```
 
-by python directly:
+or by python directly:
 ```shell
 poetry run python -m app.main
 ```
 
-by uvicorn with extra args:
+or by uvicorn with extra args:
 
 ```shell
 poetry run uvicorn app.main:app --host 0.0.0.0 --port 8080 --workers 2
+```
+
+First start will create database.
+
+Crete admin user:
+```shell
+server/src/tools/create_user.py -u user -p 'pass' -su
 ```
 
 
