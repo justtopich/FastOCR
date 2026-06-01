@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, field_serializer
 
@@ -23,7 +23,7 @@ class TaskResult(BaseModel, DictDumpMixin):
     statusDesc: Optional[str] = None
     startAt: Optional[datetime] = None
     endAt: Optional[datetime] = None
-    results: Optional[List[TextLine]] = None
+    workerName: str
 
     @field_serializer("statusCode")
     def serialize_status(self, val: StatusCodeEnum) -> str:

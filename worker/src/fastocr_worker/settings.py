@@ -1,8 +1,11 @@
+import socket
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class WorkerSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file="../../../.env", extra="ignore")
 
     AMQP_HOST: str = "localhost"
     AMQP_PORT: int = 5672
@@ -10,9 +13,16 @@ class WorkerSettings(BaseSettings):
     AMQP_PASS: str = "guest"
     AMQP_TASKS_TOPIC: str = "tasks"
     AMQP_REPORTS_TOPIC: str = "reports"
-    INPUT_PATH: str = "./fastocr/"
-    OUTPUT_PATH: str = "./fastocr/"
-    TEMP_PATH: str = "./fastocr/temp/"
+    INPUT_PATH: str = "./input/"
+    OUTPUT_PATH: str = "./input/"
+    TEMP_PATH: str = "./temp/"
+    CPU_THREADS: int = 2
+    AMQP_CONSUMER_TAG: str = socket.gethostname()
+
+    @field_validator("CPU_THREADS", mode="after")
+    @classmethod
+    def cpu_threads_validator(cls, val: int) -> int:
+        return max(1, val)
 
     @property
     def amqp_url(self) -> str:
@@ -25,5 +35,6 @@ class WorkerSettings(BaseSettings):
     @property
     def results_queue(self) -> str:
         return self.AMQP_REPORTS_TOPIC
+
 
 workerSettings = WorkerSettings()

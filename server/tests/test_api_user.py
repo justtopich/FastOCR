@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime
-from typing import Callable, Dict
+from typing import Any, Callable, Dict
 
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -18,7 +18,7 @@ testUsers = [
 ]
 
 
-def verify_user_response(user: dict[str, any], body: dict[str, int | str | None], updated=False) -> None:
+def verify_user_response(user: dict[str, Any], body: dict[str, int | str | None], updated=False) -> None:
     assert len(body.keys()) == 7, "user receive excess fields"
 
     assert body["name"] == user["name"].lower()

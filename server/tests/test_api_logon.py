@@ -3,7 +3,6 @@ from typing import Dict, List
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
-
 from src.app.core.security import decode_token
 
 from .conftest import ADMIN_LOGIN, ADMIN_PSW

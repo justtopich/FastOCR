@@ -1,5 +1,7 @@
 import uuid
+
 from pydantic import BaseModel, ConfigDict
+
 from .base import DictDumpMixin
 
 

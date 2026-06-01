@@ -1,0 +1,1 @@
+FastOCR. Server part

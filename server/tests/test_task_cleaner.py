@@ -7,7 +7,6 @@ from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-
 from src.app.core.config import settings
 
 logger = logging.getLogger(__name__)

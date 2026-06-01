@@ -30,18 +30,18 @@ OCR (Optical Character Recognition) service with async API using FastAPI and dis
 
 ## Installation
 
-Start PostgreSQL and RabbitMQ.
+1. Start PostgreSQL and RabbitMQ.
 
-Create PostgreSQL user:
+2. Create PostgreSQL user:
 
 ```sql
 CREATE USER fastocr WITH PASSWORD 'fastocr';
 GRANT CREATE ON DATABASE postgres TO fastocr;
 ```
 
-Configure credentials and connections in `.env` file.
+3. Configure credentials and connections in `.env` file.
 
-Install project:
+4. Install project:
 
 ```shell
 poetry install
@@ -66,10 +66,12 @@ poetry run uvicorn app.main:app --host 0.0.0.0 --port 8080 --workers 2
 
 First start will create database.
 
-Crete admin user:
+5. Crete admin user:
+
 ```shell
 server/src/tools/create_user.py -u user -p 'pass' -su
 ```
+
 
 
 ## Using docker-compose

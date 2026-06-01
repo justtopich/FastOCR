@@ -1,14 +1,14 @@
 import asyncio
 from logging.config import fileConfig
-from typing import Literal, MutableMapping
+from typing import List, Literal, MutableMapping, Tuple
 
 from alembic import context, operations
+from alembic.operations.ops import MigrationContext, MigrationScript
+from fastocr_server.core.db import DATABASE_SCHEMA, DATABASE_URL, Base
+from fastocr_server.models import *  # noqa
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
-
-from fastocr_server.core.db import DATABASE_SCHEMA, DATABASE_URL, Base
-from fastocr_server.models import *  # noqa
 
 config = context.config
 print(DATABASE_URL)
@@ -20,16 +20,13 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
-def process_revision_directives(context, revision, directives):
-    """Modify the MigrationScript directives to create schemata as required.
-    """
-    print('create schema ', target_metadata.tables.values())
+def process_revision_directives(context: MigrationContext, revision: Tuple[str], directives: List[MigrationScript]):
+    """Modify the MigrationScript directives to create schemata as required."""
+    print("create schema ", target_metadata.tables.values())
     script = directives[0]
     for schema in frozenset(i.schema for i in target_metadata.tables.values()):
-        script.upgrade_ops.ops.insert(
-            0, operations.ops.ExecuteSQLOp(f"CREATE SCHEMA IF NOT EXISTS {schema}"))
-        script.downgrade_ops.ops.append(
-            operations.ops.ExecuteSQLOp(f"DROP SCHEMA IF EXISTS {schema} RESTRICT"))
+        script.upgrade_ops.ops.insert(0, operations.ops.ExecuteSQLOp(f"CREATE SCHEMA IF NOT EXISTS {schema}"))
+        script.downgrade_ops.ops.append(operations.ops.ExecuteSQLOp(f"DROP SCHEMA IF EXISTS {schema} RESTRICT"))
 
 
 def include_name(
@@ -75,7 +72,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        process_revision_directives=process_revision_directives
+        process_revision_directives=process_revision_directives,
     )
 
     with context.begin_transaction():
@@ -105,7 +102,7 @@ def do_run_migrations(connection: Connection) -> None:
         include_schemas=True,
         compare_server_default=True,
         include_name=include_name,
-        process_revision_directives=process_revision_directives
+        process_revision_directives=process_revision_directives,
     )
 
     with context.begin_transaction():

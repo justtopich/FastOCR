@@ -1,5 +1,4 @@
 import uvicorn
-
 from fastocr_server.api import router
 from fastocr_server.core.config import settings
 from fastocr_server.core.setup import create_app

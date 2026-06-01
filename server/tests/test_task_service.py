@@ -9,7 +9,6 @@ import pytest
 from aiormq.abc import DeliveredMessage
 from fastapi import status
 from fastapi.testclient import TestClient
-
 from src.app.core.config import settings
 from src.app.models.status_code import StatusCodeEnum
 

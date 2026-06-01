@@ -4,7 +4,10 @@
 .mypy_cache/
 docker/
 **/*.log
+**/logs/
+**/temp/
 **/__pycache__/
-/src/app/logs/
-PID
-tests/file.lock
+server/PID
+server/tests/file.lock
+worker/assets/
+worker/src/fastocr_worker/input

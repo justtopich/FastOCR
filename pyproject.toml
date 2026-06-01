@@ -34,3 +34,10 @@ check_untyped_defs = true
 disallow_untyped_defs = true
 warn_redundant_casts = true
 warn_no_return = false
+
+[dependency-groups]
+dev = [
+    "flake8 (>=7.3.0,<8.0.0)",
+    "black (>=26.5.1,<27.0.0)",
+    "mypy (>=2.1.0,<3.0.0)"
+]

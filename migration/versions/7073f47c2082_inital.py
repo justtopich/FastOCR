@@ -29,10 +29,8 @@ def upgrade() -> None:
         schema="fastocr",
     )
 
-    rows = ','.join(str((code.value, code.name)) for code in StatusCodeEnum)
-    op.execute(
-        'INSERT INTO fastocr.status_code (id, code) VALUES ' + rows
-    )
+    rows = ",".join(str((code.value, code.name)) for code in StatusCodeEnum)
+    op.execute("INSERT INTO fastocr.status_code (id, code) VALUES " + rows)
 
     op.create_table(
         "task",

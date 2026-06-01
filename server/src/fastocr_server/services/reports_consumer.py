@@ -29,7 +29,8 @@ class ReportsConsumer:
         "startAt": "2025-06-26T17:05:11.577401",
         "endAt": "2025-06-26T17:06:16",
         "statusCode": "ERROR",
-        "statusDesc": "fail to save results"
+        "statusDesc": "fail to save results",
+        "workerName": "node1"
         }
 
         :param message:

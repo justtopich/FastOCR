@@ -11,7 +11,6 @@ from faker import Faker
 from fastapi.testclient import TestClient
 from sqlalchemy import CursorResult, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
-
 from src.app.core.config import settings
 from src.app.core.security import get_password_hash
 from src.app.main import app
@@ -123,7 +122,7 @@ async def drop_amq() -> None:
 
 
 @pytest.fixture
-def access_token_admin_storage(access_token_admin_list=[]) -> List[str]:
+def access_token_admin_storage(access_token_admin_list: List = []) -> List[str]:
     if not access_token_admin_list:
         logger.info("Create test superuser " + ADMIN_LOGIN)
         pswHashed = asyncio.run(get_password_hash(ADMIN_PSW))
@@ -137,7 +136,7 @@ def access_token_admin_storage(access_token_admin_list=[]) -> List[str]:
 
 
 @pytest.fixture
-def access_token_admin(access_token_admin_storage) -> str:
+def access_token_admin(access_token_admin_storage: List) -> str:
     return access_token_admin_storage[0]
 
 
