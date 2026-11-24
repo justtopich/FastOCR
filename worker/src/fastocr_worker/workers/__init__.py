@@ -1,7 +1,7 @@
 from .convert_handler import ConvertHandler
-from .ocr_handler import HandlerOcr
+from .ocr_handler import ocr_handler
 
 __all__ = (
-    "HandlerOcr",
+    "ocr_handler",
     "ConvertHandler",
 )

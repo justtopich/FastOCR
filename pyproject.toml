@@ -12,6 +12,8 @@ dynamic = ["dependencies"]
 [tool.poetry.dependencies]
 fastocr-server = { path = "server/", develop = true }
 fastocr-worker = { path = "worker/", develop = true }
+easyocr = "^1.7.2"
+aiofiles = "^25.1.0"
 
 [tool.black]
 line-length = 119

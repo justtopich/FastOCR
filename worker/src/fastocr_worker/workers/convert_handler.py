@@ -18,6 +18,17 @@ logger = logging.getLogger("handler")
 
 
 class ConvertHandler:
+    """
+    ConvertHandler get convert task from exchange
+    and call converter in separate process.
+    One handler can process only single task.
+
+    Attributes
+    ----------
+    name : str
+        number of thred/handler
+
+    """
     def __init__(self, name: int, exchange: Exchange):
         self.name = name
         self.exchange = exchange
@@ -41,6 +52,12 @@ class ConvertHandler:
         self.handlerCoro = asyncio.create_task(self.handler())
 
     def _render_reader(self, mainLoop: asyncio.AbstractEventLoop) -> None:
+        """
+        read multiprocessing queue without blocking
+
+        :param mainLoop: loop from main thread
+        :return:
+        """
         while True:
             result = self.renderOut.get()
             # print('_render_reader', result)
@@ -71,6 +88,7 @@ class ConvertHandler:
                         return
                     elif result is None:
                         readResults = False
+                        task.convertDone = True
                         logger.debug(f"convert done. task={task.token} time={round(time.time() - start, 2)}")
 
                         if not task.saveIn:

@@ -6,7 +6,7 @@ from uuid import uuid4
 from fastocr_worker.models import HandlerTask
 from fastocr_worker.services.exchange import Exchange
 from fastocr_worker.settings import workerSettings
-from fastocr_worker.workers import ConvertHandler
+from fastocr_worker.workers import ConvertHandler, ocr_handler
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -16,20 +16,25 @@ async def amain() -> None:
         logging.info("create temp directory")
         os.mkdir(workerSettings.TEMP_PATH)
 
-    convertCount = 1
-    exchange = Exchange(convertCount)
+    if not os.path.exists(workerSettings.OUTPUT_PATH):
+        logging.info("create results directory")
+        os.mkdir(workerSettings.OUTPUT_PATH)
 
-    convertHandlers = [ConvertHandler(i, exchange) for i in range(convertCount)]  # noqa: F841
-    # ocrHandlers = [asyncio.create_task(ocr_handler(i, exchange)) for i in range(1)]
+    exchange = Exchange()
+
+    convertHandlers = [ConvertHandler(i, exchange) for i in range(workerSettings.CONVERTER_THREADS)]  # noqa: F841
+
+    for i in range(4):
+        asyncio.create_task(ocr_handler(exchange=exchange))
 
     await asyncio.sleep(2)
 
-    for i in range(1):
-        handlerTask = HandlerTask(token=uuid4(), fileIn=f"{workerSettings.INPUT_PATH}test.pdf", saveIn=True)
+    for i in range(8):
+        handlerTask = HandlerTask(token=uuid4(), fileIn=f"{workerSettings.INPUT_PATH}TA75458P.PDF.png", saveIn=True)
         await exchange.add_convert_task(handlerTask)
 
-    handlerTask = HandlerTask(token=uuid4(), fileIn=f"{workerSettings.INPUT_PATH}gost.gif", saveIn=True)
-    await exchange.add_convert_task(handlerTask)
+    # handlerTask = HandlerTask(token=uuid4(), fileIn=f"{workerSettings.INPUT_PATH}TA75458P.PDF.png", saveIn=True)
+    # await exchange.add_convert_task(handlerTask)
 
     await exchange.stop()
 

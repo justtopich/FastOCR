@@ -48,9 +48,17 @@ def convert_image(fileIn: str, outPath: str) -> Generator[str, Any, None]:
 
 def convert_file(
     name: int,
-    tasks: mqueues.Queue[str | Tuple[uuid.UUID, str, str]],
+    tasks: mqueues.Queue[Tuple[uuid.UUID, str, str]],
     results: mqueues.Queue[str | None | Tuple[int, str | None, str | None]],
 ) -> None:
+    """
+    Converting different incoming files to3 compatible format
+
+    :param name: worker/thread number
+    :param tasks: input files queue as [UUID, input file, output path]
+    :param results: results queue as [part, output file, error]
+    :return:
+    """
     logger.info(f"start convert proc {name}")
     while True:
         task = tasks.get()
@@ -76,7 +84,7 @@ def convert_file(
 
         part = 0
         try:
-            for part, result in enumerate(func(fileIn, outPath)):
+            for part, result in enumerate(func(fileIn, outPath), start=1):
                 results.put((part, result, None))
         except Exception as e:
             results.put((part, None, "%s" % e))
