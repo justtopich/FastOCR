@@ -1,13 +1,13 @@
 [project]
-name = "fastocr-worker"
+name = "fastocr-worker-conv"
 version = "0.1.0"
 authors = [
-    {name = "Alex Whiteeyes", email = "justtopich@gmail.com"}
+    {name = "Alex Beloglazov", email = "justtopich@gmail.com"}
 ]
 description = ""
 readme = "README.md"
 requires-python = "^3.11"
-packages = [{ include = "src/fastocr_worker" }]
+packages = [{ include = "src/fastocr_worker_conv" }]
 dynamic = [ "dependencies" ]
 
 [tool.poetry.dependencies]
@@ -22,13 +22,14 @@ aiofiles = "^25.1.0"
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.4.1"
 flake8 = "^7.3.0"
+mypy = "^2.4.1"
 
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
 
 [project.scripts]
-start = 'fastocr_worker.main:main'
+start = 'fastocr_worker_conv.main:main'
 
 [tool.pytest.ini_options]
 pythonpath = [

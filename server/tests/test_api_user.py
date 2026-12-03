@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime
-from typing import Any, Callable, Dict
+from typing import Any, Callable, Dict, cast
 
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -27,10 +27,10 @@ def verify_user_response(user: dict[str, Any], body: dict[str, int | str | None]
     assert body["superuser"] == user["superuser"]
 
     assert isinstance(body["id"], int)
-    datetime.fromisoformat(body["createdAt"])
+    datetime.fromisoformat(cast(str, body["createdAt"]))
 
     if updated:
-        datetime.fromisoformat(body["updatedAt"])
+        datetime.fromisoformat(cast(str, body["updatedAt"]))
     else:
         assert body["updatedAt"] is None
 
@@ -54,7 +54,7 @@ def test_add_user_bad_name(client: TestClient, fake_user: Callable[[], Dict[str,
     names = (None, "", "g" * 400)
 
     for name in names:
-        user["name"] = name
+        user["name"] = name  # type: ignore[assignment]
 
         response = client.post(
             "/api/v1/user/add",
@@ -69,7 +69,7 @@ def test_add_user_bad_password(client: TestClient, fake_user: Callable[[], Dict[
     passwords = (None, "", "f" * 5, "g" * 400)
 
     for psw in passwords:
-        user["password"] = psw
+        user["password"] = psw  # type: ignore[assignment]
 
         response = client.post(
             "/api/v1/user/add",

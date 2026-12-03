@@ -17,11 +17,11 @@ class TaskPublisher:
     channel: aiormq.Channel
 
     async def connect(self) -> None:
-        logger.info("Connecting to reports queue %s" % settings.AMQP_TASKS_TOPIC)
+        logger.info("Connecting to tasks queue %s" % settings.AMQP_TASKS_TOPIC)
         self.connection = await aiormq.connect(AMQP_URL)
         self.channel = await self.connection.channel()
         await self.channel.queue_declare(settings.AMQP_TASKS_TOPIC, durable=True)
-        logger.debug("Connected to reports queue")
+        logger.debug("Connected to tasks queue")
 
     async def publish_task(self, task: Task) -> None:
         logger.info("Publish task %s" % task.token.token)

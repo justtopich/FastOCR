@@ -14,7 +14,7 @@ class TextLine(BaseModel):
     # bbox: List[float] # Uncomment if bbox is needed
 
 
-class TaskResult(BaseModel, DictDumpMixin):
+class TaskReport(BaseModel, DictDumpMixin):
     model_config = ConfigDict(from_attributes=True)
 
     taskId: int

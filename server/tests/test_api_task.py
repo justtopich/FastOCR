@@ -1,7 +1,7 @@
 import logging
 import uuid
 from datetime import datetime
-from typing import Dict
+from typing import Dict, cast
 
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -32,7 +32,7 @@ def test_task_start(client: TestClient) -> None:
 
         data: Dict[str, str | bool | None] = response.json()
 
-        uuid.UUID(data["token"])
+        uuid.UUID(cast(str, data["token"]))
         logger.info(f'Created task {data["token"]}')
 
         assert data["statusCode"] == "QUEUED"
@@ -44,9 +44,9 @@ def test_task_start(client: TestClient) -> None:
         assert data["saveIn"] == task["saveIn"]
         assert data["saveOut"] == task["saveOut"]
 
-        task["token"] = data["token"]
-        task["statusCode"] = data["statusCode"]
-        datetime.fromisoformat(data["createdAt"])
+        task["token"] = cast(str, data["token"])
+        task["statusCode"] = cast(str, data["statusCode"])
+        datetime.fromisoformat(cast(str, data["createdAt"]))
 
 
 def test_task_read(client: TestClient) -> None:
@@ -64,9 +64,9 @@ def test_task_read(client: TestClient) -> None:
         assert data["startAt"] is None
         assert data["endAt"] is None
 
-        task["createdAt"] = data["createdAt"]
-        task["startAt"] = data["startAt"]
-        task["endAt"] = data["endAt"]
+        task["createdAt"] = cast(str, data["createdAt"])
+        task["startAt"] = cast(str, data["startAt"])
+        task["endAt"] = cast(str, data["endAt"])
 
 
 def test_task_status(client: TestClient) -> None:

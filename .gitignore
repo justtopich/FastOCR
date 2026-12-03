@@ -10,4 +10,7 @@ docker/
 server/PID
 server/tests/file.lock
 worker/assets/
-worker/src/fastocr_worker/input
+worker/converter/src/input
+worker/converter/src/output
+worker/converter/src/temp
+worker/ocr/

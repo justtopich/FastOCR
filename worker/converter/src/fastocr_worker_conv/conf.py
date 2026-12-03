@@ -1,7 +1,6 @@
 import socket
-from typing import Optional
 
-from pydantic import field_validator, Field
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,29 +10,24 @@ class WorkerSettings(BaseSettings):
     AMQP_HOST: str = "localhost"
     AMQP_PORT: int = 5672
     AMQP_USER: str = "guest"
-    AMQP_PASS: str = "guest"
-    AMQP_TASKS_TOPIC: str = "tasks"
+    AMQP_PSW: str = "guest"
+    AMQP_TASKS_TOPIC: str = "convert"
     AMQP_REPORTS_TOPIC: str = "reports"
-    INPUT_PATH: str = "./input/"
-    OUTPUT_PATH: str = "./input/"
+    AMQP_OCR_TOPIC: str = "ocr"
+    INPUT_PATH: str = "./file/"
+    OUTPUT_PATH: str = "./image/"
     TEMP_PATH: str = "./temp/"
-    CPU_THREADS: int = 2
-    CONVERTER_THREADS: Optional[int] = None
+    WORKER_COUNT: int = 2
     AMQP_CONSUMER_TAG: str = socket.gethostname()
 
-    @field_validator("CPU_THREADS", mode="after")
+    @field_validator("WORKER_COUNT", mode="after")
     @classmethod
-    def cpu_threads_validator(cls, val: int) -> int:
-        return max(1, val)
-
-    @field_validator("CONVERTER_THREADS", mode="after")
-    @classmethod
-    def converter_threads_validator(cls, val: int) -> int:
+    def worker_count_validator(cls, val: int) -> int:
         return max(1, val)
 
     @property
     def amqp_url(self) -> str:
-        return f"amqp://{self.AMQP_USER}:{self.AMQP_PASS}@{self.AMQP_HOST}:{self.AMQP_PORT}/"
+        return f"amqp://{self.AMQP_USER}:{self.AMQP_PSW}@{self.AMQP_HOST}:{self.AMQP_PORT}/"
 
     @property
     def tasks_queue(self) -> str:
@@ -44,4 +38,4 @@ class WorkerSettings(BaseSettings):
         return self.AMQP_REPORTS_TOPIC
 
 
-workerSettings = WorkerSettings()
+settings = WorkerSettings()

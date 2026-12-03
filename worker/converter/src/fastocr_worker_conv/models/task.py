@@ -16,3 +16,4 @@ class Task(BaseModel, DictDumpMixin):
     outFormat: str
     saveIn: bool
     saveOut: bool
+    parts: int = 0

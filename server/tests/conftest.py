@@ -171,7 +171,7 @@ def db() -> Generator[Session, Any, None]:
 
 
 @pytest.fixture
-def amqp_connection():
+def amqp_connection() -> AsyncGenerator[Connection, Any]:
     async def amqp_connection_async() -> AsyncGenerator[Connection, Any]:
         loop = asyncio.get_running_loop()
         connection = Connection(AMQP_URL, loop=loop)

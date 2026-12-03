@@ -22,7 +22,7 @@ logger = logging.getLogger("task_cleaner")
 class TasksCleaner(CeleryTask):
     # worker: asyncio.Task[None]
     name = "TasksCleaner"
-    worker: asyncio.Task | None
+    worker: asyncio.Task
 
     # autoretry_for = (TypeError,)
     # max_retries = 5
@@ -32,7 +32,6 @@ class TasksCleaner(CeleryTask):
 
     def __init__(self) -> None:
         self._stop = False
-        self.worker = None
         self.taskService = taskService
         self.expireTimeH = settings.TASK_EXPIRE_H
         self._batchSize = 4

@@ -1,8 +1,8 @@
 [project]
 name = "fastocr"
-version = "0.1.1"
+version = "0.1.2"
 authors = [
-    {name = "Alex Whiteeyes", email = "justtopich@gmail.com"}
+    {name = "Alex Beloglazov", email = "justtopich@gmail.com"}
 ]
 description = ""
 readme = "README.md"
@@ -11,7 +11,7 @@ dynamic = ["dependencies"]
 
 [tool.poetry.dependencies]
 fastocr-server = { path = "server/", develop = true }
-fastocr-worker = { path = "worker/", develop = true }
+fastocr-worker = { path = "worker/converter", develop = true }
 easyocr = "^1.7.2"
 aiofiles = "^25.1.0"
 
@@ -25,6 +25,7 @@ exclude = '''
     | \.venv
     | \.mypy_cache
     | \.idea
+    | \worker/ocr
 )/
 '''
 
@@ -36,6 +37,7 @@ check_untyped_defs = true
 disallow_untyped_defs = true
 warn_redundant_casts = true
 warn_no_return = false
+exclude = ['migration', '.venv']
 
 [dependency-groups]
 dev = [
