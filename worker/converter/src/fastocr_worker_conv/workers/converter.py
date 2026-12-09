@@ -13,13 +13,20 @@ from PIL import Image, ImageSequence
 
 from ..conf import settings
 from ..models import StatusCodeEnum, Task, TaskReport
-from ..services import Reporter
+from ..services import Consumer, Reporter
 
 logger = logging.getLogger("handler")
 
 
 class Converter:
-    def __init__(self, name: int, reporter: Reporter, tasks: asyncio.Queue[Task], results: asyncio.Queue[Task]):
+    def __init__(
+        self,
+        name: int,
+        reporter: Reporter,
+        tasks: asyncio.Queue[Task],
+        results: asyncio.Queue[Task],
+        consumer: Consumer,
+    ) -> None:
         self.name = name
         self.tasks = tasks
         self.results = results
@@ -36,7 +43,7 @@ class Converter:
         self.renderReader.start()
 
         logger.info(f"start convert handler {name}")
-        self.handlerCoro = asyncio.create_task(self.run(reporter))
+        self.handlerCoro = asyncio.create_task(self.run(reporter, consumer))
 
     def _render_reader(self, name: int, mainLoop: asyncio.AbstractEventLoop) -> None:
         """
@@ -53,10 +60,11 @@ class Converter:
                 break
             asyncio.run_coroutine_threadsafe(self.renderResults.put(result), mainLoop)
 
-    async def _process_task(self, task: Task, reporter: Reporter) -> None:
+    async def _process_task(self, task: Task, reporter: Reporter, consumer: Consumer) -> None:
         start = time.time()
         error: str = ""
 
+        logger.info(f"[{task.token}]: start")
         self.renderIn.put((task.token, f"{settings.INPUT_PATH}{task.fileIn}", f"{settings.OUTPUT_PATH}{task.token}/"))
 
         taskReport = TaskReport(
@@ -80,6 +88,8 @@ class Converter:
                 else:
                     task.parts += 1
             else:
+                await consumer.release_slot()
+
                 if error:
                     logger.error(f"[{task.token}]: {error}. Time (s)={round(time.time() - start, 2)}")
                     taskReport.statusCode = StatusCodeEnum.ERROR
@@ -97,9 +107,10 @@ class Converter:
                     logger.error(f"[{task.token}]: Failed to publish report: {e}")
 
                 break
+
             self.renderResults.task_done()
 
-    async def run(self, reporter: Reporter) -> None:
+    async def run(self, reporter: Reporter, consumer: Consumer) -> None:
         while True:
             task = await self.tasks.get()
 
@@ -108,9 +119,7 @@ class Converter:
                 self.tasks.task_done()
                 break
             else:
-                logger.info(f"[{task.token}]: start")
-
-                await self._process_task(task, reporter)
+                await self._process_task(task, reporter, consumer)
                 self.tasks.task_done()
         logger.info(f"stopped converter {self.name}")
 

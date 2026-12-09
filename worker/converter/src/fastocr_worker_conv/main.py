@@ -26,7 +26,7 @@ class Main:
         asyncio.run(self._start())
 
     def shutdown(self, sig: int, frame: FrameType) -> None:  # type: ignore
-        logging.warning(f"handle {signal.Signals(sig).name}. Stop application...")
+        logging.warning(f"handle {signal.Signals(sig).name}. Shutdown application...")
         if not self.__stop:
             self.__stop = True
             asyncio.create_task(self._shutdown())
@@ -56,7 +56,7 @@ class Main:
         await self.consumer.connect()
 
         for i in range(settings.WORKER_COUNT):
-            Converter(i, self.reporter, self.tasksQueue, self.resultsQueue)
+            Converter(i, self.reporter, self.tasksQueue, self.resultsQueue, self.consumer)
 
         while True:
             result = await self.resultsQueue.get()
@@ -64,7 +64,6 @@ class Main:
                 self.resultsQueue.task_done()
                 break
             else:
-                await self.consumer.release_slot()
                 await self.taskPublisher.publish_task(result)
                 self.resultsQueue.task_done()
 
