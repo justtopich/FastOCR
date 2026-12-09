@@ -78,8 +78,7 @@ class Consumer:
             logger.debug(traceback.format_exc())
             self._tasks.discard(onTask)
 
-            await message.channel.basic_nack(message.delivery.delivery_tag, requeue=True)
-            await asyncio.sleep(5)
+            await message.channel.basic_nack(message.delivery.delivery_tag, requeue=False)
             return
 
         logger.info(f"Received message {task}")
@@ -104,9 +103,7 @@ class Consumer:
         await self._channel.basic_qos(prefetch_count=settings.WORKER_COUNT)
 
         logger.debug("Declare tasks topic %s" % settings.AMQP_TASKS_TOPIC)
-        declare = await self._channel.queue_declare(
-            settings.AMQP_TASKS_TOPIC, durable=True, arguments={"x-single-active-consumer": True}
-        )
+        declare = await self._channel.queue_declare(settings.AMQP_TASKS_TOPIC, durable=True)
 
         await self._channel.basic_consume(declare.queue, self._on_message, no_ack=False)
         logger.debug("Connected to tasks queue")

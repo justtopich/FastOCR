@@ -2,7 +2,8 @@ import re
 from datetime import UTC, datetime, timedelta
 from typing import Dict
 
-import bcrypt
+from argon2 import PasswordHasher
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import OAuth2PasswordBearer
 from jose import jwt
 
@@ -15,16 +16,19 @@ ACCESS_TOKEN_EXPIRE_MINUTES = settings.ACCESS_TOKEN_EXPIRE_MINUTES
 REFRESH_TOKEN_EXPIRE_DAYS = settings.REFRESH_TOKEN_EXPIRE_DAYS
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/login")
+_hasher = PasswordHasher()
 
 
 async def get_password_hash(password: str) -> str:
-    hashedPassword: str = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+    hashedPassword: str = await run_in_threadpool(_hasher.hash, password.encode())
     return hashedPassword
 
 
 async def verify_password(plain: str, hashed: str) -> bool:
-    match: bool = bcrypt.checkpw(plain.encode(), hashed.encode())
-    return match
+    try:
+        return _hasher.verify(hashed, plain)
+    except Exception:
+        return False
 
 
 async def validate_password(plain: str) -> None:
@@ -51,9 +55,6 @@ async def validate_password(plain: str) -> None:
 
     if re.match(r".*[a-z]", plain) is None:
         raise ValueError("password must contain lowercase letters")
-
-    if re.match(r".*\d", plain) is None:
-        raise ValueError("password must contain digits")
 
     if re.match(r".*\d", plain) is None:
         raise ValueError("password must contain digits")

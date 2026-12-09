@@ -27,7 +27,7 @@ class TaskStatus(Base, DictDumpMixin):
         server_default=str(StatusCodeEnum.QUEUED),
     )
     startAt: Mapped[datetime] | None = mapped_column(DateTime(timezone=True), name="start_at", init=False)
-    endAt: Mapped[int] | None = mapped_column(DateTime(timezone=True), name="end_at", init=False)
+    endAt: Mapped[datetime] | None = mapped_column(DateTime(timezone=True), name="end_at", init=False)
     createdAt: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         name="created_at",

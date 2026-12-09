@@ -22,9 +22,9 @@ orjson = "^3.10.18"
 crontab = "^1.0.4"
 alembic = "^1.16.4"
 celery = "^5.5.3"
-bcrypt = "^5.0.0"
 python-multipart = "^0.0.20"
 python-jose = "3.5.0"
+argon2-cffi = "^25.1.0"
 
 [tool.poetry.group.dev.dependencies]
 pre-commit = "^4.2.0"
@@ -44,7 +44,7 @@ requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
 
 [project.scripts]
-start = 'fastocr_server.main:main'
+server = 'fastocr_server.main:main'
 
 [tool.pytest.ini_options]
 pythonpath = [

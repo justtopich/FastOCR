@@ -37,13 +37,13 @@ class PostgresSettings(BaseSettings):
 
 class RabbitMqSettings(BaseSettings):
     AMQP_HOST: str = config("AMQP_HOST", default="localhost")
-    AMQP_PORT: int = config("AMQP_PORT", default=15672)
+    AMQP_PORT: int = config("AMQP_PORT", default=5672)
     AMQP_USER: str = config("AMQP_USER")
     AMQP_PSW: str = config("AMQP_PSW")
-    AMQP_TASKS_TOPIC: str = config("AMQP_TASKS_TOPIC", default="tasks")
+    AMQP_TASKS_TOPIC: str = config("AMQP_TASKS_TOPIC", default="convert")
     AMQP_REPORTS_TOPIC: str = config("AMQP_REPORTS_TOPIC", default="reports")
     AMQP_NAME_PREFIX: str = config("AMQP_NAME_PREFIX", default="worker")
-    AMQP_THREADS: int = config("AMQP_PORT", default=2)
+    AMQP_THREADS: int = config("AMQP_THREADS", default=2)
 
 
 class TaskSettings(BaseSettings):

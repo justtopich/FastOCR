@@ -25,7 +25,7 @@ class Converter:
         self.results = results
         self.renderIn: mQueue[Tuple[uuid.UUID, str, str]] = mQueue()
         self.renderOut: mQueue[None | Tuple[int, str | None, str | None]] = mQueue()
-        self.renderProcess = Process(target=self.convert_file)
+        self.renderProcess = Process(target=self._render)
         self.renderProcess.start()
 
         self.renderResults: asyncio.Queue[None | Tuple[int, str | None, str | None]] = asyncio.Queue()
@@ -53,6 +53,52 @@ class Converter:
                 break
             asyncio.run_coroutine_threadsafe(self.renderResults.put(result), mainLoop)
 
+    async def _process_task(self, task: Task, reporter: Reporter) -> None:
+        start = time.time()
+        error: str = ""
+
+        self.renderIn.put((task.token, f"{settings.INPUT_PATH}{task.fileIn}", f"{settings.OUTPUT_PATH}{task.token}/"))
+
+        taskReport = TaskReport(
+            taskId=task.id,
+            token=task.token,
+            statusCode=StatusCodeEnum.INWORK,
+            statusDesc="Converter: processing",
+            workerName=settings.AMQP_CONSUMER_TAG,
+        )
+
+        try:
+            await reporter.publish_report(taskReport)
+        except Exception as e:
+            logger.error(f"[{task.token}]: Failed to publish report: {e}")
+
+        while True:
+            result = await self.renderResults.get()
+            if result:
+                if result[-1] is not None:
+                    error = result[-1]
+                else:
+                    task.parts += 1
+            else:
+                if error:
+                    logger.error(f"[{task.token}]: {error}. Time (s)={round(time.time() - start, 2)}")
+                    taskReport.statusCode = StatusCodeEnum.ERROR
+                    taskReport.statusDesc = f"convert file: {error}"
+                else:
+                    logger.debug(
+                        f"[{task.token}]: done. Parts: {task.parts}. Time(s): {round(time.time() - start, 2)}"
+                    )
+                    taskReport.statusDesc = "OCR: queued"
+                    await self.results.put(task)
+
+                try:
+                    await reporter.publish_report(report=taskReport)
+                except Exception as e:
+                    logger.error(f"[{task.token}]: Failed to publish report: {e}")
+
+                break
+            self.renderResults.task_done()
+
     async def run(self, reporter: Reporter) -> None:
         while True:
             task = await self.tasks.get()
@@ -62,49 +108,10 @@ class Converter:
                 self.tasks.task_done()
                 break
             else:
-                start = time.time()
-                error: str | None = None
-
                 logger.info(f"[{task.token}]: start")
-                self.renderIn.put(
-                    (task.token, f"{settings.INPUT_PATH}{task.fileIn}", f"{settings.OUTPUT_PATH}{task.token}/")
-                )
 
-                taskReport = TaskReport(
-                    taskId=task.id,
-                    token=task.token,
-                    statusCode=StatusCodeEnum.INWORK,
-                    statusDesc="Converter: processing",
-                    workerName=settings.AMQP_CONSUMER_TAG,
-                )
-                await reporter.publish_report(taskReport)
-
-            readResults = True
-            while readResults:
-                result = await self.renderResults.get()
-                if result:
-                    if result[-1] is not None:
-                        error = result[-1]
-                    else:
-                        task.parts += 1
-                else:
-                    readResults = False
-
-                    if error:
-                        logger.error(f"[{task.token}]: {error}. Time (s)={round(time.time() - start, 2)}")
-                        taskReport.statusCode = StatusCodeEnum.ERROR
-                        taskReport.statusDesc = f"convert file: {error}"
-                    else:
-                        logger.debug(
-                            f"[{task.token}]: done. Parts: {task.parts}. Time(s): {round(time.time() - start, 2)}"
-                        )
-                        taskReport.statusDesc = "OCR: queued"
-
-                    await reporter.publish_report(report=taskReport)
-                    await self.results.put(task)
-
-                self.renderResults.task_done()
-            self.tasks.task_done()
+                await self._process_task(task, reporter)
+                self.tasks.task_done()
         logger.info(f"stopped converter {self.name}")
 
     @staticmethod
@@ -146,11 +153,11 @@ class Converter:
                     frame.save(result, format="PNG")
                     yield result
             else:
-                result = f"{outPath}0.png"
+                result = f"{outPath}1.png"
                 img.save(result)
                 yield result
 
-    def convert_file(self) -> None:
+    def _render(self) -> None:  # noqa: C901
         """
         Converting different incoming files to3 compatible format
 
@@ -166,10 +173,7 @@ class Converter:
         while True:
             try:
                 task = self.renderIn.get()
-            except* (InterruptedError, KeyboardInterrupt):
-                task = None
-
-            if task is None:
+            except (InterruptedError, KeyboardInterrupt):
                 continue
 
             if task == "--stop--":
@@ -185,6 +189,9 @@ class Converter:
                 os.mkdir(outPath)
             except FileExistsError:
                 pass
+            except Exception as e:
+                self.renderOut.put((0, None, "%s: %s" % (e.__class__.__name__, e)))
+                continue
 
             if os.path.basename(fileIn).lower().endswith("pdf"):
                 func = self.convert_pdf

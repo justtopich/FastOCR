@@ -1,0 +1,48 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug FastOCR converter",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "fastocr_worker_conv.main",
+      "cwd": "${workspaceFolder}/worker/converter/src/",
+      "envFile": "${workspaceFolder}/worker/converter/.env",
+      "console": "integratedTerminal",
+      "windows": {
+        "python": "${env:LOCALAPPDATA}/pypoetry/Cache/virtualenvs/fastocr-oCXYoTRl-py3.12/Scripts/python.exe"
+      },
+    //   "linux": {
+    //     "python": "${workspaceFolder}/service-a/.venv/bin/python"
+    //   },
+    //   "osx": {
+    //     "python": "${workspaceFolder}/service-a/.venv/bin/python"
+    //   }
+    },
+    {
+      "name": "Debug FastOCR server",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "fastocr_server.main",
+    //   "args": ["fastocr_server.main:main", "--reload", "--port", "8001"],
+      "cwd": "${workspaceFolder}/server/src",
+      "envFile": "${workspaceFolder}/server/.env",
+      "console": "integratedTerminal",
+      "windows": {
+        "python": "${env:LOCALAPPDATA}/pypoetry/Cache/virtualenvs/fastocr-server-Gy0ng5Hn-py3.12/Scripts/python.exe"
+      },
+    //   "linux": {
+    //     "python": "${workspaceFolder}/service-b/.venv/bin/python"
+    //   },
+    //   "osx": {
+    //     "python": "${workspaceFolder}/service-b/.venv/bin/python"
+    //   }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Debug Server + Converter",
+      "configurations": ["Debug FastOCR converter", "Debug FastOCR server"]
+    }
+  ]
+}

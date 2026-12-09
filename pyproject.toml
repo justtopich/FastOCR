@@ -11,7 +11,7 @@ dynamic = ["dependencies"]
 
 [tool.poetry.dependencies]
 fastocr-server = { path = "server/", develop = true }
-fastocr-worker = { path = "worker/converter", develop = true }
+fastocr-worker-conv = { path = "worker/converter", develop = true }
 easyocr = "^1.7.2"
 aiofiles = "^25.1.0"
 

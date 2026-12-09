@@ -7,7 +7,7 @@ authors = [
 description = ""
 readme = "README.md"
 requires-python = "^3.11"
-packages = [{ include = "src/fastocr_worker_conv" }]
+packages = [{ include = "src/fastocr_worker_conv", from = "src"}]
 dynamic = [ "dependencies" ]
 
 [tool.poetry.dependencies]
@@ -29,7 +29,7 @@ requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
 
 [project.scripts]
-start = 'fastocr_worker_conv.main:main'
+converter = 'fastocr_worker_conv.main:main'
 
 [tool.pytest.ini_options]
 pythonpath = [

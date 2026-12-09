@@ -2,7 +2,7 @@ import logging
 
 import aiormq
 import orjson
-from aio_pika.abc import AbstractConnection
+from aiormq.abc import AbstractConnection
 
 from ..conf import settings
 from ..models.task import Task

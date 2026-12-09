@@ -15,6 +15,7 @@ class TaskReport(BaseModel):
     statusDesc: str | None
     startAt: datetime | None
     endAt: datetime | None
+    workerName: str | None
 
     @field_serializer("startAt", "endAt")
     def serialize_dt(self, val: datetime | None) -> str | None:
