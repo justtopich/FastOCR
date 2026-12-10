@@ -1,6 +1,19 @@
 {
   "version": "0.2.0",
   "configurations": [
+
+        {
+      "name": "Debug FastOCR ocr",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "fastocr_worker_ocr.main",
+      "cwd": "${workspaceFolder}/worker/ocr/",
+      "envFile": "${workspaceFolder}/worker/ocr/.env",
+      "console": "integratedTerminal",
+      "windows": {
+        "python": "${env:LOCALAPPDATA}/pypoetry/Cache/virtualenvs/fastocr-worker-ocr-tAGFFtuD-py3.12/Scripts/python.exe"
+      }
+    },
     {
       "name": "Debug FastOCR converter",
       "type": "debugpy",
@@ -12,12 +25,6 @@
       "windows": {
         "python": "${env:LOCALAPPDATA}/pypoetry/Cache/virtualenvs/fastocr-oCXYoTRl-py3.12/Scripts/python.exe"
       },
-    //   "linux": {
-    //     "python": "${workspaceFolder}/service-a/.venv/bin/python"
-    //   },
-    //   "osx": {
-    //     "python": "${workspaceFolder}/service-a/.venv/bin/python"
-    //   }
     },
     {
       "name": "Debug FastOCR server",
@@ -42,7 +49,7 @@
   "compounds": [
     {
       "name": "Debug Server + Converter",
-      "configurations": ["Debug FastOCR converter", "Debug FastOCR server"]
+      "configurations": ["Debug FastOCR ocr", "Debug FastOCR converter", "Debug FastOCR server"]
     }
   ]
 }
