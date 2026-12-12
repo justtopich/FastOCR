@@ -26,7 +26,7 @@ class Main:
         asyncio.run(self._start())
 
     def shutdown(self, sig: int, frame: FrameType) -> None:  # type: ignore
-        logging.warning(f"handle {signal.Signals(sig).name}. Shutdown application...")
+        logging.warning(f"Catch {signal.Signals(sig).name}. Shutdown application...")
         if not self.__stop:
             self.__stop = True
             asyncio.create_task(self._shutdown())

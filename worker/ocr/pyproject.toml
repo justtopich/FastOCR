@@ -1,0 +1,38 @@
+[project]
+name = "fastocr-worker-ocr"
+version = "0.1.0"
+authors = [
+    {name = "Alex Beloglazov", email = "justtopich@gmail.com"}
+]
+description = ""
+readme = "readme.md"
+requires-python = "^3.11"
+packages = [{ include = "fastocr_worker_ocr", from = "src"}]
+dynamic = [ "dependencies" ]
+
+[tool.poetry.dependencies]
+pydantic = "^2.12.0"
+pydantic-settings = "^2.9.1"
+orjson = "^3.10.18"
+easyocr = "^1.7.2"
+aio-pika = "^9.6.2"
+aiofiles = "^25.1.0"
+pillow = "^11.0.0"
+numpy = "^2.0.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.4.1"
+flake8 = "^7.3.0"
+mypy = "^2.4.1"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[project.scripts]
+ocr = 'fastocr_worker_ocr.main:main'
+
+[tool.pytest.ini_options]
+pythonpath = [
+  "src"
+]
