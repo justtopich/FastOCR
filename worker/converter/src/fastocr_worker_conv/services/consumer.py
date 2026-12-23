@@ -96,14 +96,14 @@ class Consumer:
         self._tasks.discard(onTask)
 
     async def connect(self) -> None:
-        logger.info("Connecting to tasks queue %s" % settings.AMQP_TASKS_TOPIC)
+        logger.info("Connecting to tasks queue %s" % settings.AMQP_CONVERT_TOPIC)
 
         self._connection = await aiormq.connect(AMQP_URL)
         self._channel = await self._connection.channel()
         await self._channel.basic_qos(prefetch_count=settings.WORKER_COUNT)
 
-        logger.debug("Declare tasks topic %s" % settings.AMQP_TASKS_TOPIC)
-        declare = await self._channel.queue_declare(settings.AMQP_TASKS_TOPIC, durable=True)
+        logger.debug("Declare tasks topic %s" % settings.AMQP_CONVERT_TOPIC)
+        declare = await self._channel.queue_declare(settings.AMQP_CONVERT_TOPIC, durable=True)
 
         await self._channel.basic_consume(declare.queue, self._on_message, no_ack=False)
         logger.debug("Connected to tasks queue")

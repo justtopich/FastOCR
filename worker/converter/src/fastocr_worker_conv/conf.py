@@ -11,7 +11,7 @@ class WorkerSettings(BaseSettings):
     AMQP_PORT: int = 5672
     AMQP_USER: str = "guest"
     AMQP_PSW: str = "guest"
-    AMQP_TASKS_TOPIC: str = "convert"
+    AMQP_CONVERT_TOPIC: str = "convert"
     AMQP_REPORTS_TOPIC: str = "reports"
     AMQP_OCR_TOPIC: str = "ocr"
     INPUT_PATH: str = "./file/"
@@ -30,8 +30,12 @@ class WorkerSettings(BaseSettings):
         return f"amqp://{self.AMQP_USER}:{self.AMQP_PSW}@{self.AMQP_HOST}:{self.AMQP_PORT}/"
 
     @property
-    def tasks_queue(self) -> str:
-        return self.AMQP_TASKS_TOPIC
+    def ocr_queue(self) -> str:
+        return self.AMQP_OCR_TOPIC
+
+    @property
+    def convert_queue(self) -> str:
+        return self.AMQP_CONVERT_TOPIC
 
     @property
     def results_queue(self) -> str:

@@ -9,7 +9,7 @@ OCR (Optical Character Recognition) service with async API using FastAPI and dis
 * [**PostgreSQL**](https://www.postgresql.org) as the SQL database.
 * [**SQLAlchemy v2**](https://docs.sqlalchemy.org/en/20/changelog/whatsnew_20.html): Python SQL ORM toolkit.
 * [**RabbitMQ**](https://www.rabbitmq.com/): message broker to communicate with workers.
-* [**Surya**](https://github.com/datalab-to/surya): OCR, layout analysis, reading order, table recognition in 90+ languages.
+* **[EasyOCR](https://github.com/JaidedAI/EasyOCR)**: Ready-to-use OCR with 80+ supported languages and all popular writing scripts including: Latin, Chinese, Arabic, Devanagari, Cyrillic, etc.
 * [**Pytest**](https://pytest.org) simple but effective tests.
 * [**Poetry**](https://python-poetry.org/) Python packaging and dependency management made easy.
 * [**OAuth2**](https://oauth.net/2). Industry-standard protocol for authorization.
@@ -19,6 +19,7 @@ OCR (Optical Character Recognition) service with async API using FastAPI and dis
   * mypy
   * flake8
   * isort
+  * gitleaks
 
 
 # Setup

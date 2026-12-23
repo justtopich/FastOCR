@@ -5,6 +5,7 @@ import time
 import uuid
 from multiprocessing import Process
 from multiprocessing import Queue as mQueue
+from pathlib import Path
 from threading import Thread
 from typing import Any, Generator, Tuple
 
@@ -86,6 +87,7 @@ class Converter:
                 if result[-1] is not None:
                     error = result[-1]
                 else:
+                    print("task.parts", task.parts)
                     task.parts += 1
             else:
                 await consumer.release_slot()
@@ -102,7 +104,7 @@ class Converter:
                     await self.results.put(task)
 
                 try:
-                    await reporter.publish_report(report=taskReport)
+                    await reporter.publish_report(taskReport)
                 except Exception as e:
                     logger.error(f"[{task.token}]: Failed to publish report: {e}")
 
@@ -124,7 +126,10 @@ class Converter:
         logger.info(f"stopped converter {self.name}")
 
     @staticmethod
-    def convert_pdf(fileIn: str, outPath: str) -> Generator[str, Any, None]:
+    def convert_pdf(fileIn: Path, outPath: Path) -> Generator[Path, Any, None]:
+        assert fileIn.is_file(), f"File not found: {fileIn}"
+        assert outPath.is_dir(), f"Output path not found: {outPath}"
+
         pdf = pdfium.PdfDocument(fileIn)
         maxPages = len(pdf)
         num = 0
@@ -142,7 +147,7 @@ class Converter:
                     optimize_mode=None,
                 ).to_pil()
 
-                result = f"{outPath}{num + 1}.png"
+                result = outPath / f"{num + 1}.png"
                 pil_image.save(result)
                 yield result
                 num += 1
@@ -154,15 +159,15 @@ class Converter:
         pdf.close()
 
     @staticmethod
-    def convert_image(fileIn: str, outPath: str) -> Generator[str, Any, None]:
+    def convert_image(fileIn: Path, outPath: Path) -> Generator[Path, Any, None]:
         with Image.open(fileIn) as img:
             if hasattr(img, "seek"):
                 for part, frame in enumerate(ImageSequence.Iterator(img)):
-                    result = f"{outPath}{part + 1}.png"
+                    result = outPath / f"{part + 1}.png"
                     frame.save(result, format="PNG")
                     yield result
             else:
-                result = f"{outPath}1.png"
+                result = outPath / "1.png"
                 img.save(result)
                 yield result
 
@@ -191,8 +196,8 @@ class Converter:
                 break
 
             # token = task[0]
-            fileIn = task[1]
-            outPath = task[2]
+            fileIn = Path(task[1])
+            outPath = Path(task[2])
 
             try:
                 os.mkdir(outPath)
@@ -202,7 +207,7 @@ class Converter:
                 self.renderOut.put((0, None, "%s: %s" % (e.__class__.__name__, e)))
                 continue
 
-            if os.path.basename(fileIn).lower().endswith("pdf"):
+            if fileIn.name.lower().endswith("pdf"):
                 func = self.convert_pdf
             else:
                 func = self.convert_image
@@ -210,7 +215,7 @@ class Converter:
             part = 0
             try:
                 for part, result in enumerate(func(fileIn, outPath), start=1):
-                    self.renderOut.put((part, result, None))
+                    self.renderOut.put((part, str(result), None))
             except Exception as e:
                 self.renderOut.put((part, None, "%s: %s" % (e.__class__.__name__, e)))
 
