@@ -5,9 +5,9 @@ from typing import Callable, Dict
 
 from fastapi import status
 from fastapi.testclient import TestClient
+from fastocr_server.core.config import settings
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from src.app.core.config import settings
 
 logger = logging.getLogger(__name__)
 

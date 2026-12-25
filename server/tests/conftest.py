@@ -9,12 +9,12 @@ import pytest
 from aiormq import Connection
 from faker import Faker
 from fastapi.testclient import TestClient
+from fastocr_server.core.config import settings
+from fastocr_server.core.security import get_password_hash
+from fastocr_server.main import app
+from fastocr_server.services.tasks_publisher import AMQP_URL
 from sqlalchemy import CursorResult, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
-from src.app.core.config import settings
-from src.app.core.security import get_password_hash
-from src.app.main import app
-from src.app.services.tasks_publisher import AMQP_URL
 
 logger = logging.getLogger(__name__)
 fake = Faker()
@@ -61,18 +61,28 @@ def random_path(levels: int, min: int, max: int) -> str:
     return "/".join(random_word(min, max) for _ in range(levels))
 
 
-def fake_user_gen() -> Dict[str, str]:
+def fake_password_gen() -> str:
+    specials = "!@#$%^&*-+="
+    chars = [
+        choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
+        choice("abcdefghijklmnopqrstuvwxyz"),
+        choice(digits),
+        choice(specials),
+    ]
+    pool = ascii_letters + digits + specials
+    extraLen = randrange(4, 27)
+    chars.extend(choice(pool) for _ in range(extraLen))
+    random.shuffle(chars)
+    return "".join(chars)
+
+
+def fake_user_gen() -> Dict[str, Any]:
     return {
         "name": random_word(3, 41),
         "email": fake.email(),
         "note": fake.text(max_nb_chars=300),
-        "password": random_word(8, 30, True),
-        "superuser": random.choice(
-            (
-                1,
-                0,
-            )
-        ),
+        "password": fake_password_gen(),
+        "superuser": random.choice((True, False)),
     }
 
 
@@ -121,9 +131,12 @@ async def drop_amq() -> None:
         await channel.queue_delete(settings.AMQP_REPORTS_TOPIC)
 
 
+_accessTokenAdminStorage: List[str] = []
+
+
 @pytest.fixture
-def access_token_admin_storage(access_token_admin_list: List = []) -> List[str]:
-    if not access_token_admin_list:
+def access_token_admin_storage() -> List[str]:
+    if not _accessTokenAdminStorage:
         logger.info("Create test superuser " + ADMIN_LOGIN)
         pswHashed = asyncio.run(get_password_hash(ADMIN_PSW))
 
@@ -132,7 +145,7 @@ def access_token_admin_storage(access_token_admin_list: List = []) -> List[str]:
             session.execute(text(q), {"admin": "admin", "psw": pswHashed, "su": True})
             session.commit()
 
-    return access_token_admin_list
+    return _accessTokenAdminStorage
 
 
 @pytest.fixture

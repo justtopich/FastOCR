@@ -1,37 +1,47 @@
 import logging
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, status
 from jose import JWTError
 
-from ..core.security import decode_token
+from ..core.security import decode_token, oauth2_scheme
 from ..models.user import User
 from ..services.user_service import UserService
 
-logger = logging.getLogger("")
+logger = logging.getLogger("security")
+WWW_AUTHENTICATE_HEADERS = {"WWW-Authenticate": "Bearer"}
 
 
-def get_token(request: Request) -> str:
-    # token = request.cookies.get('users_access_token')
-    token = request.headers.get("Authorization")
-
-    if not token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token not found")
-    return token[7:]
+def _unauthorized(detail: str) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail, headers=WWW_AUTHENTICATE_HEADERS)
 
 
-async def get_current_user(token: str = Depends(get_token)) -> User:
+async def get_current_user(token: str = Depends(oauth2_scheme)) -> User:
     try:
         authData = await decode_token(token)
     except JWTError as e:
-        logging.debug("decode security token: %s" % e)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+        logger.debug("decode security token: %s", e)
+        raise _unauthorized("Invalid token")
 
-    userId = int(authData["sub"])
+    sub = authData.get("sub")
+    if sub is None:
+        raise _unauthorized("Invalid token")
+
+    try:
+        userId = int(sub)
+    except (TypeError, ValueError):
+        raise _unauthorized("Invalid token")
+
     user = await UserService.get_user(userId=userId)
+    if user is None:
+        raise _unauthorized("Invalid token")
+
+    if user.disabled:
+        raise _unauthorized("User is disabled")
+
     return user
 
 
 async def get_current_superuser(user: User = Depends(get_current_user)) -> User:
     if not user.superuser:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User do not have enough privileges")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User does not have enough privileges")
     return user

@@ -1,87 +1,103 @@
 import re
 from datetime import UTC, datetime, timedelta
-from typing import Dict
+from typing import Any
 
 from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import OAuth2PasswordBearer
-from jose import jwt
+from jose import JWTError, jwt
 
 from ..models.user import User
 from .config import settings
 
-SECRET_KEY = settings.SECRET_KEY
-ALGORITHM = settings.ALGORITHM
-ACCESS_TOKEN_EXPIRE_MINUTES = settings.ACCESS_TOKEN_EXPIRE_MINUTES
-REFRESH_TOKEN_EXPIRE_DAYS = settings.REFRESH_TOKEN_EXPIRE_DAYS
+ACCESS_TOKEN_TYPE = "access"
+PASSWORD_MIN_LENGTH = 8
+PASSWORD_MAX_LENGTH = 30
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/login")
 _hasher = PasswordHasher()
+_dummyHash: str | None = None
 
 
 async def get_password_hash(password: str) -> str:
-    hashedPassword: str = await run_in_threadpool(_hasher.hash, password.encode())
+    hashedPassword: str = await run_in_threadpool(_hasher.hash, password)
     return hashedPassword
+
+
+async def get_dummy_hash() -> str:
+    global _dummyHash
+    if _dummyHash is None:
+        _dummyHash = await get_password_hash("dummy-password-for-timing")
+    return _dummyHash
 
 
 async def verify_password(plain: str, hashed: str) -> bool:
     try:
-        return _hasher.verify(hashed, plain)
-    except Exception:
+        return await run_in_threadpool(_hasher.verify, hashed, plain)
+    except (VerificationError, InvalidHashError):
         return False
 
 
-async def validate_password(plain: str) -> None:
+def needs_password_rehash(hashed: str) -> bool:
+    return _hasher.check_needs_rehash(hashed)
+
+
+def validate_password(plain: str) -> None:
     """
     password must contain:
         - 1 number (0-9)
-        - 1 uppercase letters
-        - 1 lowercase letters
-        - 1 non-alpha numeric number
-        - 8-16 characters with no space
+        - 1 uppercase letter
+        - 1 lowercase letter
+        - 1 non-alphanumeric character
+        - 8-30 characters with no whitespace
     :param plain: password
     :return:
     """
+    if len(plain) < PASSWORD_MIN_LENGTH or len(plain) > PASSWORD_MAX_LENGTH:
+        raise ValueError(f"password must be {PASSWORD_MIN_LENGTH}-{PASSWORD_MAX_LENGTH} characters")
 
-    # mask: str = r'^(?=.*\d)(?=.*[A-Z])(?=.*[a-z])(?=.*[^\w\d\s:])([^\s]){8,16}$'
-    # if re.fullmatch(mask, plain) is None:
-    #     raise ValueError('incorrect password')
+    if any(ch.isspace() for ch in plain):
+        raise ValueError("password must be without whitespace")
 
-    if len(plain) < 8 or len(plain) > 16:
-        raise ValueError("password must be 8-16 characters")
-
-    if re.match(r".*[A-Z]", plain) is None:
+    if re.search(r"[A-Z]", plain) is None:
         raise ValueError("password must contain uppercase letters")
 
-    if re.match(r".*[a-z]", plain) is None:
+    if re.search(r"[a-z]", plain) is None:
         raise ValueError("password must contain lowercase letters")
 
-    if re.match(r".*\d", plain) is None:
+    if re.search(r"\d", plain) is None:
         raise ValueError("password must contain digits")
 
-    if re.match(r".*[^\w\d\s:]", plain) is None:
+    if re.search(r"[^\w\s]", plain) is None:
         raise ValueError("password must contain special symbols")
-
-    if " " in plain:
-        raise ValueError("password must be without spaces")
-
-
-# async def create_refresh_token(user: User) -> None:
-#     expire = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
-#
-#     payload = {"sub": str(user.id), "name": user.name, "exp": expire}
-#     ...
 
 
 async def create_access_token(user: User) -> str:
-    expire = datetime.now(UTC).replace(tzinfo=None) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    now = datetime.now(UTC)
+    expire = now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
 
-    payload = {"sub": str(user.id), "name": user.name, "exp": expire}
+    payload: dict[str, Any] = {
+        "sub": str(user.id),
+        "name": user.name,
+        "type": ACCESS_TOKEN_TYPE,
+        "iat": int(now.timestamp()),
+        "exp": int(expire.timestamp()),
+    }
 
-    token: str = jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    token: str = jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return token
 
 
-async def decode_token(token: str) -> Dict:
-    payload = jwt.decode(token, SECRET_KEY, algorithms=ALGORITHM)
+async def decode_token(token: str, expectedType: str = ACCESS_TOKEN_TYPE) -> dict[str, Any]:
+    payload: dict[str, Any] = jwt.decode(
+        token,
+        settings.SECRET_KEY,
+        algorithms=[settings.ALGORITHM],
+        options={"require_exp": True, "require_iat": True, "require_sub": True},
+    )
+
+    if payload.get("type") != expectedType:
+        raise JWTError("Invalid token type")
+
     return payload

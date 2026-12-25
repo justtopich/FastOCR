@@ -22,6 +22,7 @@ class TaskPublisher:
         self.channel = await self.connection.channel()
         await self.channel.queue_declare(settings.AMQP_TASKS_TOPIC, durable=True)
         logger.debug("Connected to tasks queue")
+        logging.getLogger("aiormq.connection").setLevel("CRITICAL")
 
     async def publish_task(self, task: Task) -> None:
         logger.info("Publish task %s" % task.token.token)

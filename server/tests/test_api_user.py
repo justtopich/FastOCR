@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 logger = logging.getLogger(__name__)
 testUsers = [
-    {"name": "123", "email": "1@1.com", "note": None, "password": "12345678", "superuser": False},
+    {"name": "123", "email": "1@1.com", "note": None, "password": "12345678aA!", "superuser": False},
     {
         "name": "-sE_" * 10,
         "email": f"{'1' * 94}@1.com",
@@ -66,7 +66,18 @@ def test_add_user_bad_name(client: TestClient, fake_user: Callable[[], Dict[str,
 
 def test_add_user_bad_password(client: TestClient, fake_user: Callable[[], Dict[str, str]]) -> None:
     user = fake_user()
-    passwords = (None, "", "f" * 5, "g" * 400)
+    passwords = (
+        None,
+        "",
+        "f" * 5,
+        "g" * 400,
+        "12345678",
+        "nouppercase1!",
+        "NOLOWERCASE1!",
+        "NoDigits!!",
+        "NoSpecial12",
+        "With Space1!",
+    )
 
     for psw in passwords:
         user["password"] = psw  # type: ignore[assignment]
@@ -124,7 +135,7 @@ def test_add_user_uniq(client: TestClient, fake_user: Callable[[], Dict[str, str
 
         response = client.post(
             "/api/v1/user/add",
-            json=user,
+            json=user2,
         )
 
         assert response.status_code == 409

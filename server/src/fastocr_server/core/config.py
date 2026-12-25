@@ -92,11 +92,36 @@ class LoggerSettings(BaseSettings):
         return val
 
 
+ALLOWED_JWT_ALGORITHMS: Final[tuple[str, ...]] = ("HS256", "HS384", "HS512")
+
+
 class SecuritySettings(BaseSettings):
     SECRET_KEY: str = config("SECRET_KEY")
     ALGORITHM: str = config("ALGORITHM", default="HS256")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = config("ACCESS_TOKEN_EXPIRE_MINUTES", default=30)
     REFRESH_TOKEN_EXPIRE_DAYS: int = config("REFRESH_TOKEN_EXPIRE_DAYS", default=7)
+
+    @field_validator("SECRET_KEY", mode="after")
+    @classmethod
+    def validate_secret_key(cls, val: str) -> str:
+        if len(val.strip()) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters long")
+        return val
+
+    @field_validator("ALGORITHM", mode="before")
+    @classmethod
+    def validate_algorithm(cls, val: str) -> str:
+        val = val.upper()
+        if val not in ALLOWED_JWT_ALGORITHMS:
+            raise ValueError(f"wrong ALGORITHM settings, allowed: {', '.join(ALLOWED_JWT_ALGORITHMS)}")
+        return val
+
+    @field_validator("ACCESS_TOKEN_EXPIRE_MINUTES", "REFRESH_TOKEN_EXPIRE_DAYS", mode="after")
+    @classmethod
+    def validate_token_expire(cls, val: int) -> int:
+        if val <= 0:
+            raise ValueError("token expiration must be positive")
+        return val
 
 
 class Settings(

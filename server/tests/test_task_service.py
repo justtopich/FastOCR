@@ -9,8 +9,8 @@ import pytest
 from aiormq.abc import DeliveredMessage
 from fastapi import status
 from fastapi.testclient import TestClient
-from src.app.core.config import settings
-from src.app.models.status_code import StatusCodeEnum
+from fastocr_server.core.config import settings
+from fastocr_server.models.status_code import StatusCodeEnum
 
 queue: Queue[DeliveredMessage] = Queue()
 
@@ -87,9 +87,11 @@ async def test_task_report_done(
         "endAt": None,
         "statusCode": StatusCodeEnum.INWORK.name,
         "statusDesc": "",
+        "workerName": "Test work",
     }
 
     taskStatus = await send_report(client, channel, report)
+    # breakpoint()
     assert taskStatus["token"] == report["token"]
     assert taskStatus["statusCode"] == "INWORK"
     assert taskStatus["endAt"] is None
@@ -158,6 +160,7 @@ async def test_task_report_error(
         "endAt": None,
         "statusCode": StatusCodeEnum.ERROR.name,
         "statusDesc": "",
+        "workerName": "Test work",
     }
 
     taskStatus = await send_report(client, channel, report)
